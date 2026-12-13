@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/game_manager.gd" id="1_manager"]
+[ext_resource type="PackedScene" path="res://scenes/ui/decision_panel.tscn" id="2_panel"]
+
+[node name="OfficeBase" type="Node2D"]
+
+[node name="PuntosInteraccion" type="Node2D" parent="."]
+## Contenedor vacío para Area2D o puntos de interacción configurados en el editor.
+
+[node name="GameManager" type="Node" parent="."]
+script = ExtResource("1_manager")
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="DecisionPanel" parent="Interfaz" instance=ExtResource("2_panel")]
+offset_left = 310.0
+offset_top = 90.0
+offset_right = 990.0
+offset_bottom = 550.0

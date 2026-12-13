@@ -1,0 +1,60 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/decision_panel.gd" id="1_panel"]
+
+[node name="DecisionPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(680, 460)
+script = ExtResource("1_panel")
+
+[node name="Margin" type="MarginContainer" parent="."]
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="Contenido" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Enunciado" type="Label" parent="Margin/Contenido"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Enunciado del caso"
+autowrap_mode = 2
+
+[node name="ListaAlternativas" type="VBoxContainer" parent="Margin/Contenido"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Justificacion" type="TextEdit" parent="Margin/Contenido"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+placeholder_text = "Justificación opcional"
+visible = false
+
+[node name="Confirmar" type="Button" parent="Margin/Contenido"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Confirmar decisión"
+
+[node name="PanelRetroalimentacion" type="VBoxContainer" parent="Margin/Contenido"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Consecuencia" type="Label" parent="Margin/Contenido/PanelRetroalimentacion"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="Explicacion" type="Label" parent="Margin/Contenido/PanelRetroalimentacion"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="Continuar" type="Button" parent="Margin/Contenido/PanelRetroalimentacion"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Continuar"

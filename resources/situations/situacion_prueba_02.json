@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "id_situacion": "sit-prueba-02",
+  "nombre": "Situación de prueba 02 (datos de prueba)",
+  "descripcion": "Datos de prueba para validar dimensión D2 y responsabilidad D2.2. No es contenido educativo de producción.",
+  "orden": 2,
+  "casos": [
+    {
+      "id_caso": "caso-prueba-02",
+      "etapa": "practica",
+      "orden": 1,
+      "enunciado": "Caso de prueba para dimensión D2, responsabilidad D2.2.",
+      "dimension": "D2",
+      "id_responsabilidad": "D2.2",
+      "responsabilidad_evaluada": "Gestión del Product Backlog",
+      "escenario_id": "",
+      "justificacion_requerida": false,
+      "alternativas": [
+        {
+          "id_alternativa": "alt-prueba-02-a",
+          "texto": "Alternativa A de prueba",
+          "adecuacion": "adecuada",
+          "retroalimentacion": {
+            "consecuencia": "Consecuencia de prueba A",
+            "explicacion": "Explicación de prueba A"
+          }
+        },
+        {
+          "id_alternativa": "alt-prueba-02-b",
+          "texto": "Alternativa B de prueba",
+          "adecuacion": "menos_adecuada",
+          "retroalimentacion": {
+            "consecuencia": "Consecuencia de prueba B",
+            "explicacion": "Explicación de prueba B"
+          }
+        }
+      ]
+    }
+  ]
+}
