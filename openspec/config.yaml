@@ -1,0 +1,208 @@
+# OpenSpec Configuration — ScrumNight
+
+schema: spec-driven
+
+context: |
+  PROYECTO
+  ScrumNight es un proyecto individual de titulación de Ingeniería de Software
+  de la Universidad Nacional de Loja.
+
+  Consiste en el desarrollo de un prototipo de juego serio 2D orientado a
+  apoyar la comprensión de las responsabilidades del Scrum Master en
+  estudiantes de Computación de la Universidad Nacional de Loja.
+
+  El juego utiliza una ambientación de investigación y suspenso en un entorno
+  de oficina. El jugador asume el rol de Scrum Master e interactúa con
+  situaciones relacionadas con el funcionamiento de un equipo Scrum.
+
+  IDIOMA Y REDACCIÓN
+  - Redactar los artefactos en español.
+  - Utilizar terminología técnica de Ingeniería de Software y Scrum.
+  - Mantener redacción precisa, objetiva y verificable.
+  - Evitar afirmaciones ambiguas, redundantes o sin respaldo documental.
+  - No presentar propuestas como decisiones aprobadas.
+  - No presentar comportamientos esperados como funcionalidades existentes.
+
+  AUTORIDAD DOCUMENTAL
+  Antes de elaborar o modificar artefactos, consultar:
+  - openspec/project.md
+  - docs/decisions.md
+  - openspec/specs/
+  - docs/proposal.md
+  - docs/design.md
+  - docs/tasks.md
+
+  Consultar los documentos específicos relacionados con el cambio solicitado.
+  No asumir que todos tienen la misma autoridad.
+
+  La Guía Scrum de noviembre de 2020 constituye la referencia normativa
+  principal para las responsabilidades y elementos de Scrum.
+
+  Las decisiones registradas en docs/decisions.md representan las decisiones
+  de diseño acordadas. No deben modificarse por inferencia.
+
+  Las especificaciones OpenSpec describen el comportamiento requerido.
+  La implementación existente debe comprobarse directamente en el código.
+
+  FUNDAMENTO SCRUM
+  - Utilizar Scrum Guide 2020 como referencia normativa principal.
+  - No atribuir al Scrum Master responsabilidades propias del Product Owner
+    o de los Developers.
+  - Respetar la autogestión y la responsabilidad de los Developers sobre
+    la creación del Sprint Backlog.
+  - No introducir responsabilidades, eventos, artefactos o compromisos que
+    contradigan la Guía Scrum.
+  - Las fuentes complementarias no sustituyen la autoridad de la Guía Scrum.
+  - Toda afirmación educativa debe poder relacionarse con una fuente
+    identificable.
+
+  ESTADO Y EVIDENCIA
+  Diferenciar explícitamente:
+  - DECISIÓN APROBADA.
+  - REQUISITO DEFINIDO.
+  - PROPUESTA.
+  - PENDIENTE DE DEFINICIÓN.
+  - IMPLEMENTADO.
+  - PARCIALMENTE IMPLEMENTADO.
+  - NO IMPLEMENTADO.
+  - IMPLEMENTADO NO VERIFICADO.
+  - VERIFICADO.
+
+  No inferir implementación a partir de documentación.
+  No inferir verificación a partir de la existencia de código.
+  No inventar resultados de pruebas, evidencias, fuentes ni decisiones.
+
+  ARQUITECTURA Y TECNOLOGÍA
+  - Utilizar Godot 4.
+  - Utilizar GDScript tipado.
+  - Inspeccionar scrum-night-game/ antes de describir o modificar
+    comportamientos existentes.
+  - Respetar la arquitectura, contratos, recursos y convenciones existentes.
+  - Evitar duplicar funcionalidades o responsabilidades.
+  - No introducir dependencias innecesarias.
+  - No modificar escenas .tscn ni modelos .mdj manualmente sin petición
+    expresa.
+  - No introducir cambios incompatibles con decisiones previamente aprobadas.
+
+  DISEÑO EDUCATIVO
+  - Cada situación debe representar un problema reconocible de un equipo Scrum.
+  - Las decisiones del jugador deben corresponder a intervenciones posibles
+    dentro de las responsabilidades del Scrum Master.
+  - Las consecuencias deben ser coherentes con el problema presentado.
+  - La retroalimentación debe explicar el fundamento de la decisión mediante
+    la Guía Scrum 2020.
+  - No convertir el juego en un cuestionario convencional.
+  - No reducir la comprensión de Scrum a la memorización de definiciones.
+  - Diferenciar las evidencias observables de las interpretaciones educativas.
+  - No inventar situaciones, diálogos, evidencias o consecuencias sin
+    respaldo en las decisiones y documentos del proyecto.
+
+  EVALUACIÓN
+  - Mantener diferenciados el pretest, las situaciones jugables y el postest.
+  - No introducir contenido educativo en las instrucciones de los instrumentos
+    cuando pueda alterar la medición inicial.
+  - Los instrumentos deben evaluar conocimientos relacionados con las
+    responsabilidades del Scrum Master.
+  - Mantener correspondencia entre objetivos educativos, situaciones,
+    responsabilidades y criterios de evaluación.
+  - No inventar escalas, puntuaciones, umbrales ni criterios de aprobación.
+  - No presentar resultados de aprendizaje como comprobados sin evidencia
+    de aplicación y análisis.
+
+rules:
+  proposal:
+    - Explicar el problema que justifica el cambio.
+    - Definir objetivo, alcance, exclusiones y dependencias.
+    - Identificar fuentes documentales y técnicas pertinentes.
+    - Diferenciar explícitamente decisiones existentes y propuestas nuevas.
+    - Identificar requisitos afectados y capacidades OpenSpec relacionadas.
+    - No convertir observaciones de auditoría en requisitos automáticamente.
+    - No iniciar cambios por inferencia.
+    - No ampliar el alcance sin autorización expresa.
+    - No duplicar propuestas o cambios que ya estén registrados.
+
+  specs:
+    - Escribir requisitos funcionales y de comportamiento observables.
+    - Redactar escenarios verificables utilizando Given/When/Then.
+    - Utilizar identificadores consistentes y conservar los existentes.
+    - Relacionar requisitos con capacidades y escenarios correspondientes.
+    - Modificar capacidades existentes mediante deltas cuando corresponda.
+    - No duplicar requisitos entre capacidades.
+    - No incorporar detalles de implementación innecesarios.
+    - Mantener explícitos los comportamientos pendientes de definición.
+    - No inventar contenido educativo ni criterios de evaluación.
+    - No establecer como requisito una propuesta que todavía no ha sido aprobada.
+    - Mantener coherencia con las decisiones registradas.
+
+  design:
+    - Describir la solución técnica necesaria para satisfacer las especificaciones.
+    - Inspeccionar la arquitectura y los archivos existentes antes de proponer cambios.
+    - Identificar componentes, responsabilidades y dependencias.
+    - Diferenciar decisiones confirmadas y alternativas pendientes.
+    - Justificar cambios arquitectónicos.
+    - Mantener compatibilidad con Godot 4 y GDScript tipado.
+    - Considerar persistencia, flujo de sesión y manejo de errores cuando corresponda.
+    - Evitar introducir abstracciones o componentes innecesarios.
+    - No modificar decisiones aprobadas sin autorización.
+    - No modificar manualmente escenas .tscn ni modelos .mdj sin petición expresa.
+
+  tasks:
+    - Descomponer el trabajo en tareas concretas y ejecutables.
+    - Ordenar tareas según sus dependencias.
+    - Identificar el archivo o componente afectado.
+    - Definir el resultado esperado de cada tarea.
+    - Establecer un criterio de verificación identificable.
+    - Diferenciar tareas de documentación, implementación y pruebas.
+    - No marcar tareas completas sin evidencia.
+    - No considerar una tarea terminada únicamente porque se modificó un archivo.
+    - Identificar explícitamente bloqueos y dependencias pendientes.
+    - Evitar generar nuevas auditorías cuando una tarea pendiente puede ejecutarse directamente.
+
+  operations:
+    apply:
+      guidance:
+        - Leer los artefactos aprobados antes de modificar archivos.
+        - Inspeccionar código, escenas, recursos y pruebas pertinentes.
+        - Confirmar que la implementación corresponde a las especificaciones aprobadas.
+        - Implementar únicamente el alcance autorizado.
+        - Respetar las decisiones registradas en docs/decisions.md.
+        - Mantener GDScript tipado y convenciones existentes.
+        - Evitar modificaciones no relacionadas con el cambio.
+        - Actualizar documentación afectada cuando corresponda.
+        - Ejecutar las pruebas pertinentes después de implementar.
+        - Reportar verificaciones ejecutadas y resultados reales.
+        - Identificar pruebas pendientes, limitaciones y problemas encontrados.
+        - No declarar funcionalidades verificadas sin evidencia.
+
+    archive:
+      guidance:
+        - Comprobar que las tareas de implementación están completas.
+        - Verificar los requisitos mediante pruebas o evidencias pertinentes.
+        - Confirmar que las especificaciones reflejan el comportamiento implementado.
+        - Mantener trazabilidad entre requisitos, diseño, código y pruebas.
+        - Resolver o documentar explícitamente las tareas pendientes.
+        - No archivar cambios como implementados si únicamente existe documentación.
+        - No ocultar limitaciones o verificaciones pendientes.
+        - Conservar la información necesaria para futuras modificaciones.
+
+  documentation:
+    guidance:
+      - Mantener coherencia entre docs/ y openspec/.
+      - Actualizar referencias cruzadas cuando se modifiquen artefactos.
+      - No duplicar información sin una justificación documental.
+      - Mantener identificadores estables.
+      - Conservar el historial de decisiones y cambios.
+      - Diferenciar documentación vigente, histórica y borradores.
+      - No eliminar documentos históricos sin autorización.
+      - No modificar documentos ajenos al alcance solicitado.
+
+  verification:
+    guidance:
+      - Verificar que los cambios cumplen los escenarios especificados.
+      - Utilizar las pruebas existentes cuando sean pertinentes.
+      - Crear o actualizar pruebas cuando el cambio lo requiera.
+      - Registrar comandos ejecutados y resultados obtenidos.
+      - Diferenciar pruebas ejecutadas, pruebas aprobadas y pruebas pendientes.
+      - No confundir ausencia de errores visibles con validación completa.
+      - Informar limitaciones del entorno de ejecución.
+      - No inventar resultados ni declarar cobertura no comprobada.
