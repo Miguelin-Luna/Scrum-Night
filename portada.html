@@ -1,0 +1,952 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScrumNight — Portada y Menú de Inicio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Silkscreen:wght@400;700&amp;family=VT323&amp;display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #050708;
+      color: #d4e0da;
+      font-family: 'VT323', monospace;
+    }
+
+    #title-screen {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #050708;
+    }
+
+    .bg-art {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      object-fit: cover;
+      image-rendering: pixelated;
+      filter: contrast(1.04) brightness(0.95);
+      z-index: 1;
+    }
+
+    /* Left-side atmospheric gradient for crisp legibility without hiding the art */
+    .scrim-left {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(4, 7, 8, 0.92) 0%,
+        rgba(5, 8, 10, 0.72) 34%,
+        rgba(5, 8, 10, 0.18) 62%,
+        rgba(4, 7, 8, 0.35) 100%
+      );
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    canvas#fx-layer {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.75;
+      transition: opacity 0.2s ease;
+    }
+
+    .scanlines.off {
+      opacity: 0;
+    }
+
+    /* Main Title & Menu Column */
+    .ui-column {
+      position: relative;
+      z-index: 10;
+      width: 560px;
+      height: 100%;
+      padding: 72px 0 44px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .eyebrow {
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: #6d9c87;
+      text-transform: uppercase;
+    }
+
+    .game-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 42px;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      color: #dce8e2;
+      text-shadow:
+        0 4px 0 #101816,
+        0 0 22px rgba(105, 184, 148, 0.28);
+    }
+
+    .game-title span.night {
+      color: #7cc2a2;
+    }
+
+    .tagline {
+      font-family: 'VT323', monospace;
+      font-size: 24px;
+      color: #8fa39b;
+      letter-spacing: 0.03em;
+      border-left: 3px solid #3c594f;
+      padding-left: 12px;
+      margin-top: 4px;
+    }
+
+    /* Start Selection Menu */
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+      width: 390px;
+    }
+
+    .menu-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(10, 15, 17, 0.72);
+      border: 2px solid #222e2b;
+      color: #93a89f;
+      font-family: 'Silkscreen', monospace;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .menu-item .cursor-arrow {
+      opacity: 0;
+      color: #82d1ad;
+      font-size: 14px;
+      transform: translateX(-4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .menu-item.active,
+    .menu-item:hover {
+      background: rgba(18, 29, 26, 0.94);
+      border-color: #6ab393;
+      color: #e6f5ee;
+      transform: translateX(8px);
+      box-shadow: 0 0 0 2px #050809, 0 8px 20px rgba(0, 0, 0, 0.75);
+    }
+
+    .menu-item.active .cursor-arrow,
+    .menu-item:hover .cursor-arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .menu-item.primary {
+      border-color: #3a5c50;
+      color: #c5ded3;
+    }
+
+    .footer-hints {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: 'VT323', monospace;
+      font-size: 19px;
+      color: #6f827b;
+    }
+
+    .footer-hints b {
+      color: #a8bfb6;
+      font-weight: normal;
+    }
+
+    .version-tag {
+      position: absolute;
+      right: 28px;
+      bottom: 22px;
+      z-index: 10;
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      color: #5c7068;
+      letter-spacing: 0.08em;
+      background: rgba(6, 9, 11, 0.75);
+      padding: 5px 10px;
+      border: 1px solid #1e2926;
+    }
+
+    /* Sub-panel Modal (Sprints / Guía / Ajustes / Intro) */
+    #subpanel-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 7, 9, 0.78);
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subpanel-overlay.open {
+      display: flex;
+    }
+
+    .godot-dialog {
+      width: 660px;
+      background: #0c1214;
+      border: 3px solid #48635a;
+      box-shadow:
+        inset 0 0 0 2px #192421,
+        0 0 0 4px #040607,
+        0 24px 50px rgba(0, 0, 0, 0.9);
+      padding: 24px 28px;
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #24332e;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .dialog-head h2 {
+      font-family: 'Silkscreen', monospace;
+      font-size: 16px;
+      color: #82cca9;
+      letter-spacing: 0.08em;
+    }
+
+    .btn-back {
+      background: #16201e;
+      border: 2px solid #3c544c;
+      color: #b8cfc5;
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+
+    .btn-back:hover {
+      background: #21302d;
+      border-color: #77bfa0;
+      color: #eefaf4;
+    }
+
+    .sprint-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: #10181a;
+      border: 2px solid #2b3c37;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .sprint-card:hover:not(.locked) {
+      border-color: #77bfa0;
+      background: #162220;
+    }
+
+    .sprint-card.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .sprint-card h3 {
+      font-family: 'Silkscreen', monospace;
+      font-size: 13px;
+      color: #d6e6df;
+      margin-bottom: 4px;
+    }
+
+    .sprint-card p {
+      font-size: 19px;
+      color: #8da39b;
+    }
+
+    .tag-status {
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      padding: 4px 8px;
+      border: 1px solid #497563;
+      color: #82cca9;
+      background: #12211c;
+    }
+
+    .tag-status.locked {
+      border-color: #3a4240;
+      color: #77827e;
+      background: #141819;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .guide-box {
+      background: #101719;
+      border: 2px solid #24322e;
+      padding: 12px 14px;
+    }
+
+    .guide-box h4 {
+      font-family: 'Silkscreen', monospace;
+      font-size: 12px;
+      color: #82cca9;
+      margin-bottom: 6px;
+    }
+
+    .guide-box p {
+      font-size: 19px;
+      line-height: 1.25;
+      color: #b7c9c2;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: #101719;
+      border: 2px solid #24322e;
+      margin-bottom: 10px;
+      font-size: 21px;
+    }
+
+    .toggle-btn {
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      padding: 5px 12px;
+      background: #172622;
+      border: 2px solid #4f8570;
+      color: #9be0c0;
+      cursor: pointer;
+    }
+
+    .toggle-btn.off {
+      background: #181c1e;
+      border-color: #3b4542;
+      color: #7b8783;
+    }
+
+    .intro-text {
+      font-size: 22px;
+      line-height: 1.38;
+      color: #c9d9d2;
+      margin-bottom: 18px;
+    }
+
+    .btn-launch {
+      width: 100%;
+      padding: 12px;
+      background: #1a3029;
+      border: 2px solid #6eb898;
+      color: #e9f7f0;
+      font-family: 'Silkscreen', monospace;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .btn-launch:hover {
+      background: #234238;
+    }
+  </style>
+</head>
+<body>
+  <div id="title-screen">
+    <img class="bg-art" src="https://lh3.googleusercontent.com/aida/ALJJyrAS67HbCmUhT_yrv5wohD08Qn_8Q9YK62WXPINvEGjAhBcDYbG_rNwGN6bLeFNmXfpdz2mJO2wOLfjC51aT7AWC-dzZ_l8cNIKKuvtKBGZMs-JX-4qv3eE0wpZ-ZER59j4cA2PuwwmE2G3uwnVnLUosuhRWHrOopDraH5HdGQSygUCq-SrgSezhE8s6vC51zjFw71evfOH2h5Qp_UERm7zeIejuhV1HWqkHIgHnyNmG0rnyzleoNKyH-mRoVCA5" alt="ScrumNight — Oficina nocturna en pixel art">
+    <div class="scrim-left"></div>
+    <canvas id="fx-layer" width="1280" height="720"></canvas>
+    <div class="scanlines" id="scanlines"></div>
+
+    <div class="ui-column">
+      <div class="brand-block">
+        <div class="eyebrow">Serious Game • Terror Psicológico</div>
+        <h1 class="game-title">SCRUM<span class="night">NIGHT</span></h1>
+        <p class="tagline">&#34;Alguien dejó el Sprint sin cerrar...&#34;</p>
+      </div>
+
+      <nav class="menu-list" id="menu-list" aria-label="Menú principal">
+        <button class="menu-item primary active" data-action="new_game">
+          <span class="cursor-arrow">▶</span>
+          <span>NUEVA INVESTIGACIÓN</span>
+        </button>
+        <button class="menu-item" data-action="select_sprint">
+          <span class="cursor-arrow">▶</span>
+          <span>SELECCIONAR SPRINT</span>
+        </button>
+        <button class="menu-item" data-action="scrum_guide">
+          <span class="cursor-arrow">▶</span>
+          <span>ARCHIVO SCRUM</span>
+        </button>
+        <button class="menu-item" data-action="settings">
+          <span class="cursor-arrow">▶</span>
+          <span>AJUSTES</span>
+        </button>
+      </nav>
+
+      <div class="footer-hints">
+        <span><b>[↑/↓]</b> Navegar</span>
+        <span><b>[ENTER]</b> Seleccionar</span>
+        <span><b>[ESC]</b> Volver</span>
+      </div>
+    </div>
+
+    <div class="version-tag">GODOT 2D • BUILD NOCTURNO v0.4</div>
+
+    <div id="subpanel-overlay">
+      <div class="godot-dialog">
+        <div class="dialog-head">
+          <h2 id="dialog-title">TÍTULO</h2>
+          <button class="btn-back" id="btn-back">[ESC] VOLVER</button>
+        </div>
+        <div id="dialog-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const items = Array.from(document.querySelectorAll('.menu-item'));
+      const overlay = document.getElementById('subpanel-overlay');
+      const dialogTitle = document.getElementById('dialog-title');
+      const dialogContent = document.getElementById('dialog-content');
+      const btnBack = document.getElementById('btn-back');
+      const scanlines = document.getElementById('scanlines');
+      const fxCanvas = document.getElementById('fx-layer');
+      const fxCtx = fxCanvas.getContext('2d');
+
+      let selectedIndex = 0;
+      let crtEnabled = true;
+      let flickerEnabled = true;
+
+      function setSelected(idx) {
+        selectedIndex = (idx + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle('active', i === selectedIndex));
+      }
+
+      function openSubpanel(action) {
+        if (action === 'new_game') {
+          dialogTitle.textContent = 'INICIAR TURNO NOCTURNO — SPRINT 14';
+          dialogContent.innerHTML =
+            '<p class="intro-text">Son las 23:40. La oficina de desarrollo debería estar vacía, pero las luces siguen parpadeando y el tablero del Sprint presenta bloqueos sin resolver.<br><br>Como <b>Scrum Master</b>, recorre la zona de trabajo y la sala de reunión para descubrir qué está paralizando al equipo.</p>' +
+            '<button class="btn-launch" id="launch-scene">▶ ENTRAR A LA OFICINA (ESCENARIO PRINCIPAL)</button>';
+          document.getElementById('launch-scene').onclick = () => {
+            launchFirstPersonScene();
+          };
+        } else if (action === 'select_sprint') {
+          dialogTitle.textContent = 'SELECCIONAR CAPÍTULO / SPRINT';
+          dialogContent.innerHTML =
+            '<div class="sprint-card" id="sprint-14">' +
+              '<div><h3>SPRINT 14: EL BLOQUEO SILENCIOSO</h3><p>Zona de trabajo y sala de reunión • 4 pistas por investigar</p></div>' +
+              '<span class="tag-status">DISPONIBLE</span>' +
+            '</div>' +
+            '<div class="sprint-card locked">' +
+              '<div><h3>SPRINT 15: LA DAILY FANTASMA</h3><p>Completa el Sprint 14 para desbloquear este turno</p></div>' +
+              '<span class="tag-status locked">BLOQUEADO</span>' +
+            '</div>' +
+            '<div class="sprint-card locked">' +
+              '<div><h3>SPRINT 16: ALCANCE INFINITO</h3><p>Completa el Sprint 15 para desbloquear este turno</p></div>' +
+              '<span class="tag-status locked">BLOQUEADO</span>' +
+            '</div>';
+          document.getElementById('sprint-14').onclick = () => {
+            launchFirstPersonScene();
+          };
+        } else if (action === 'scrum_guide') {
+          dialogTitle.textContent = 'ARCHIVO DE INVESTIGACIÓN SCRUM';
+          dialogContent.innerHTML =
+            '<div class="guide-grid">' +
+              '<div class="guide-box"><h4>SCRUM MASTER</h4><p>Facilita los eventos, protege al equipo de interrupciones y ayuda a destrabar impedimentos.</p></div>' +
+              '<div class="guide-box"><h4>TABLERO DEL SPRINT</h4><p>Refleja el trabajo comprometido. Las tareas estancadas revelan cuellos de botella.</p></div>' +
+              '<div class="guide-box"><h4>DEVELOPERS</h4><p>Conversa con ellos en la sala de reunión para entender conflictos técnicos y de alcance.</p></div>' +
+              '<div class="guide-box"><h4>RETROSPECTIVA</h4><p>Revisa actas y mensajes internos para detectar problemas de comunicación del equipo.</p></div>' +
+            '</div>';
+        } else if (action === 'settings') {
+          dialogTitle.textContent = 'AJUSTES DE PANTALLA Y ATMÓSFERA';
+          dialogContent.innerHTML =
+            '<div class="setting-row">' +
+              '<span>Filtro Scanlines CRT</span>' +
+              '<button class="toggle-btn ' + (crtEnabled ? '' : 'off') + '" id="toggle-crt">' + (crtEnabled ? 'ACTIVADO' : 'DESACTIVADO') + '</button>' +
+            '</div>' +
+            '<div class="setting-row">' +
+              '<span>Parpadeo de Luz Ambiental</span>' +
+              '<button class="toggle-btn ' + (flickerEnabled ? '' : 'off') + '" id="toggle-flicker">' + (flickerEnabled ? 'ACTIVADO' : 'DESACTIVADO') + '</button>' +
+            '</div>';
+
+          document.getElementById('toggle-crt').onclick = function () {
+            crtEnabled = !crtEnabled;
+            scanlines.classList.toggle('off', !crtEnabled);
+            this.textContent = crtEnabled ? 'ACTIVADO' : 'DESACTIVADO';
+            this.classList.toggle('off', !crtEnabled);
+          };
+
+          document.getElementById('toggle-flicker').onclick = function () {
+            flickerEnabled = !flickerEnabled;
+            this.textContent = flickerEnabled ? 'ACTIVADO' : 'DESACTIVADO';
+            this.classList.toggle('off', !flickerEnabled);
+          };
+        }
+
+        overlay.classList.add('open');
+      }
+
+      function closeSubpanel() {
+        overlay.classList.remove('open');
+      }
+
+      items.forEach((el, idx) => {
+        el.addEventListener('mouseenter', () => setSelected(idx));
+        el.addEventListener('click', () => {
+          setSelected(idx);
+          openSubpanel(el.dataset.action);
+        });
+      });
+
+      btnBack.addEventListener('click', closeSubpanel);
+
+      window.addEventListener('keydown', (e) => {
+        if (overlay.classList.contains('open')) {
+          if (e.key === 'Escape') closeSubpanel();
+          return;
+        }
+        if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') {
+          setSelected(selectedIndex + 1);
+        } else if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') {
+          setSelected(selectedIndex - 1);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          openSubpanel(items[selectedIndex].dataset.action);
+        }
+      });
+
+      // Subtle animated dust motes & CRT/flashlight flicker overlay
+      const motes = Array.from({ length: 34 }, (_, i) => ({
+        x: 420 + ((i * 89) % 820),
+        y: (i * 53) % 720,
+        vy: 0.18 + (i % 4) * 0.08,
+        size: i % 3 === 0 ? 3 : 2,
+        phase: i * 0.6
+      }));
+
+      function animateFX(time) {
+        fxCtx.clearRect(0, 0, 1280, 720);
+
+        if (flickerEnabled) {
+          const pulse = Math.sin(time * 0.009) * Math.sin(time * 0.031);
+          if (pulse > 0.78) {
+            fxCtx.fillStyle = 'rgba(2, 5, 6, 0.22)';
+            fxCtx.fillRect(0, 0, 1280, 720);
+          }
+        }
+
+        fxCtx.fillStyle = 'rgba(175, 225, 205, 0.24)';
+        for (const m of motes) {
+          m.y += m.vy;
+          m.x += Math.sin(time * 0.001 + m.phase) * 0.2;
+          if (m.y > 720) m.y = -4;
+          fxCtx.fillRect(Math.round(m.x), Math.round(m.y), m.size, m.size);
+        }
+
+        requestAnimationFrame(animateFX);
+      }
+
+      // Web Audio API — Nocturnal Psychological Horror Drone & Retro SFX
+      let audioCtx = null;
+      let audioMuted = false;
+      let droneStarted = false;
+      let masterGain = null;
+
+      const audioBtn = document.createElement('button');
+      audioBtn.textContent = 'AUDIO: ON';
+      audioBtn.style.cssText = 'position:absolute;top:18px;right:24px;z-index:25;background:rgba(9,14,16,0.88);border:2px solid #354742;color:#8cc9ab;font-family:"Silkscreen",monospace;font-size:11px;padding:6px 10px;cursor:pointer;';
+      document.getElementById('title-screen').appendChild(audioBtn);
+
+      function initAudio() {
+        if (audioMuted) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.22;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!droneStarted) {
+          droneStarted = true;
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const droneGain = audioCtx.createGain();
+          osc1.type = 'sawtooth';
+          osc2.type = 'triangle';
+          osc1.frequency.value = 52;
+          osc2.frequency.value = 52.7;
+          filter.type = 'lowpass';
+          filter.frequency.value = 140;
+          droneGain.gain.value = 0.35;
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(droneGain);
+          droneGain.connect(masterGain);
+          osc1.start();
+          osc2.start();
+        }
+      }
+
+      function playTone(freq, dur, type, vol) {
+        if (audioMuted || !audioCtx) return;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type || 'square';
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(masterGain);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      }
+
+      audioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audioMuted = !audioMuted;
+        audioBtn.textContent = audioMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+        audioBtn.style.color = audioMuted ? '#6f827b' : '#8cc9ab';
+        if (masterGain) masterGain.gain.value = audioMuted ? 0 : 0.22;
+        if (!audioMuted) initAudio();
+      });
+
+      window.addEventListener('pointerdown', initAudio, { once: true });
+      window.addEventListener('keydown', initAudio, { once: true });
+
+      items.forEach((el) => {
+        el.addEventListener('mouseenter', () => playTone(220, 0.05, 'triangle', 0.05));
+        el.addEventListener('click', () => playTone(330, 0.12, 'square', 0.07));
+      });
+
+      function launchFirstPersonScene() {
+        closeSubpanel();
+        initAudio();
+        playTone(196, 0.18, 'triangle', 0.08);
+
+        let stage = document.getElementById('fp-stage');
+        if (!stage) {
+          stage = document.createElement('div');
+          stage.id = 'fp-stage';
+          stage.style.cssText = 'position:absolute;inset:0;width:1280px;height:720px;background:#040608;z-index:45;overflow:hidden;';
+          stage.innerHTML =
+            '<canvas id="stage-canvas" width="320" height="180" style="width:1280px;height:720px;display:block;image-rendering:pixelated;cursor:grab;"></canvas>' +
+            '<div style="position:absolute;inset:0;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,0.14) 3px,rgba(0,0,0,0.14) 4px);pointer-events:none;"></div>' +
+            '<div id="st-reticle" style="position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid rgba(154,224,192,0.55);pointer-events:none;"></div>' +
+            '<div style="position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;">' +
+              '<div style="display:flex;gap:10px;align-items:center;">' +
+                '<button id="st-back-title" style="pointer-events:auto;background:rgba(9,14,16,0.9);border:2px solid #354742;color:#b7ccc3;font-family:Silkscreen,monospace;font-size:11px;padding:6px 10px;cursor:pointer;">◀ PORTADA</button>' +
+                '<div style="background:rgba(9,14,16,0.88);border:2px solid #354742;padding:6px 12px;font-family:Silkscreen,monospace;font-size:12px;color:#a9c2b8;">PRIMERA PERSONA | <span id="st-zone" style="color:#7ccca6;">ZONA DE TRABAJO</span></div>' +
+              '</div>' +
+              '<div style="display:flex;gap:10px;align-items:center;">' +
+                '<div style="background:rgba(9,14,16,0.88);border:2px solid #354742;padding:6px 12px;font-family:Silkscreen,monospace;font-size:12px;color:#a9c2b8;">PISTAS: <span id="st-clues" style="color:#7ccca6;">0 / 4</span></div>' +
+                '<button id="st-diag" style="display:none;pointer-events:auto;background:#172e26;border:2px solid #74c9a2;color:#e9f7f0;font-family:Silkscreen,monospace;font-size:12px;padding:7px 12px;cursor:pointer;">[R] DIAGNÓSTICO</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="st-prompt" style="position:absolute;left:50%;bottom:82px;transform:translateX(-50%);background:rgba(9,14,16,0.94);border:2px solid #74c7a8;padding:6px 14px;font-family:Silkscreen,monospace;font-size:12px;color:#dcf5e9;display:none;cursor:pointer;">[E] INSPECCIONAR</div>' +
+            '<div style="position:absolute;bottom:16px;left:18px;background:rgba(9,14,16,0.86);border:2px solid #2b3835;padding:6px 12px;font-family:VT323,monospace;font-size:18px;color:#8fa39b;pointer-events:none;"><b>[W/S]</b> Avanzar/Retroceder &nbsp;•&nbsp; <b>[A/D o Arrastrar]</b> Girar &nbsp;•&nbsp; <b>[E / Clic]</b> Investigar</div>' +
+            '<div id="st-modal" style="position:absolute;inset:0;background:rgba(4,7,9,0.78);display:none;align-items:center;justify-content:center;z-index:20;">' +
+              '<div style="width:820px;background:#0c1215;border:3px solid #49635b;padding:22px 26px;color:#d6e2dc;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #263531;padding-bottom:10px;margin-bottom:14px;">' +
+                  '<div id="st-m-title" style="font-family:Silkscreen,monospace;font-size:15px;color:#84c7a7;">INSPECCIÓN</div>' +
+                  '<button id="st-m-close" style="background:#17211f;border:2px solid #3c524b;color:#b7ccc3;font-family:Silkscreen,monospace;font-size:11px;padding:5px 10px;cursor:pointer;">[ESC] CERRAR</button>' +
+                '</div>' +
+                '<div id="st-m-body" style="font-family:VT323,monospace;font-size:22px;line-height:1.35;"></div>' +
+                '<div id="st-m-choices" style="margin-top:16px;display:flex;flex-direction:column;gap:8px;"></div>' +
+              '</div>' +
+            '</div>';
+          document.getElementById('title-screen').appendChild(stage);
+
+          const sc = document.getElementById('stage-canvas');
+          const sctx = sc.getContext('2d');
+          sctx.imageSmoothingEnabled = false;
+          const stZone = document.getElementById('st-zone');
+          const stClues = document.getElementById('st-clues');
+          const stDiag = document.getElementById('st-diag');
+          const stPrompt = document.getElementById('st-prompt');
+          const stReticle = document.getElementById('st-reticle');
+          const stModal = document.getElementById('st-modal');
+          const stMTitle = document.getElementById('st-m-title');
+          const stMBody = document.getElementById('st-m-body');
+          const stMChoices = document.getElementById('st-m-choices');
+          const stMClose = document.getElementById('st-m-close');
+
+          const MAP = [
+            [1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 5, 5, 5, 1, 1, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 3, 3, 0, 4, 3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 3, 3, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 3, 3, 0, 0, 3, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 3, 3, 0, 0, 3, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+          ];
+          const pl = { x: 4.5, y: 5.5, angle: -Math.PI / 2, bob: 0 };
+          const ents = [
+            { id: 'sprint_board', label: 'Tablero del Sprint', x: 4.5, y: 1.2, type: 'marker', clue: true, range: 2.5 },
+            { id: 'computer_msg', label: 'Computadora (Mensajes)', x: 5.5, y: 3.15, type: 'marker', clue: true, range: 2.1 },
+            { id: 'documents', label: 'Documentos del Equipo', x: 6.5, y: 3.15, type: 'docs', clue: true, range: 2.1 },
+            { id: 'dev_elena', label: 'Elena (Backend Dev)', x: 12.2, y: 6.8, type: 'npc', clue: true, range: 2.4 },
+            { id: 'dev_mateo', label: 'Mateo (Frontend Dev)', x: 14.5, y: 6.8, type: 'npc', clue: false, range: 2.4 }
+          ];
+          const skeys = {};
+          const clues = new Set();
+          let modalOpen = false;
+          let target = null;
+          let drag = false, dragX = 0, dragDist = 0;
+
+          function solid(x, y) {
+            const mx = Math.floor(x), my = Math.floor(y);
+            if (mx < 0 || mx >= 18 || my < 0 || my >= 11) return true;
+            return MAP[my][mx] !== 0;
+          }
+
+          function addStChoice(txt, fn) {
+            const b = document.createElement('button');
+            b.className = 'choice-btn';
+            b.textContent = '> ' + txt;
+            b.onclick = fn;
+            stMChoices.appendChild(b);
+          }
+
+          function openStModal(id) {
+            modalOpen = true;
+            stMChoices.innerHTML = '';
+            const ent = ents.find(e => e.id === id);
+            if (ent && ent.clue) {
+              clues.add(id);
+              stClues.textContent = clues.size + ' / 4';
+              if (clues.size >= 4) stDiag.style.display = 'block';
+            }
+            if (id === 'sprint_board') {
+              stMTitle.textContent = 'TABLERO DEL SPRINT — SPRINT 14';
+              stMBody.innerHTML = 'Varias tarjetas críticas llevan días bloqueadas sin intervención del Product Owner: <b>Refactor Auth API (4 días bloqueada)</b>, <b>Cambio de alcance sin negociar</b>.';
+            } else if (id === 'computer_msg') {
+              stMTitle.textContent = 'COMPUTADORA #04 — MENSAJES INTERNOS';
+              stMBody.innerHTML = '<b>[21:42] Elena:</b> "Cambiaron el contrato de Auth sin avisar en la Daily."<br><b>[22:08] Mateo:</b> "Mejor ni digamos nada en la reunión... nadie escucha los bloqueos."';
+            } else if (id === 'documents') {
+              stMTitle.textContent = 'DOCUMENTOS DEL EQUIPO';
+              stMBody.innerHTML = '<b>Acta de Retrospectiva #13:</b> "Las Daily se volvieron reportes de control y no espacios para destrabar problemas."';
+            } else if (id === 'dev_elena') {
+              stMTitle.textContent = 'ELENA (BACKEND DEVELOPER)';
+              stMBody.innerHTML = '"Nos agregaron tres historias nuevas el miércoles sin quitar nada del Sprint. Cuando reportamos retrasos nos piden horas extra."';
+            } else if (id === 'dev_mateo') {
+              stMTitle.textContent = 'MATEO (FRONTEND DEVELOPER)';
+              stMBody.innerHTML = '"Trabajamos aislados. Revisa los mensajes de mi computadora para entender qué pasó hoy."';
+            } else if (id === 'diag') {
+              stMTitle.textContent = 'CONSECUENCIAS Y ANÁLISIS (GUÍA SCRUM 2020)';
+              stMBody.innerHTML = 'Has reunido las 4 pistas. Elige tu intervención como Scrum Master:';
+              addStChoice('1) Proteger el Sprint Goal, renegociar alcance con el PO y restaurar la Daily colaborativa.', () => {
+                stMTitle.textContent = 'CONSECUENCIAS DE TU INTERVENCIÓN — TURNO COMPLETADO';
+                stMBody.innerHTML = '<b>Hechos en la oficina:</b> La tensión baja y Elena y Mateo vuelven a coordinarse.<br><br><b>Guía Scrum 2020:</b> El Scrum Master sirve al equipo eliminando impedimentos y protegiendo la transparencia y el foco del Sprint.';
+                stMChoices.innerHTML = '';
+                addStChoice('Volver a la Portada Principal', () => { stage.style.display = 'none'; stModal.style.display = 'none'; modalOpen = false; });
+              });
+              addStChoice('2) Exigir horas extra al equipo para terminar todo sin cambiar el alcance.', () => {
+                stMTitle.textContent = 'GAME OVER — EL SPRINT COLAPSÓ';
+                stMBody.innerHTML = '<b>Hechos en la oficina:</b> La sala queda vacía y los bloqueos se ocultan.<br><br><b>Guía Scrum 2020:</b> Imponer sobrecarga rompe el ritmo sostenible, la transparencia y la inspección continua.';
+                stMChoices.innerHTML = '';
+                addStChoice('Reintentar desde la Portada', () => { stage.style.display = 'none'; stModal.style.display = 'none'; modalOpen = false; });
+              });
+            }
+            stModal.style.display = 'flex';
+          }
+
+          stMClose.onclick = () => { modalOpen = false; stModal.style.display = 'none'; };
+          stDiag.onclick = () => openStModal('diag');
+          stPrompt.onclick = () => { if (target) openStModal(target.id); };
+          document.getElementById('st-back-title').onclick = () => { stage.style.display = 'none'; };
+
+          window.addEventListener('keydown', (e) => {
+            if (stage.style.display === 'none') return;
+            const k = e.key.toLowerCase();
+            skeys[k] = true;
+            if (k === 'escape' && modalOpen) { modalOpen = false; stModal.style.display = 'none'; }
+            else if ((k === 'e' || k === ' ') && !modalOpen && target) openStModal(target.id);
+            else if (k === 'r' && !modalOpen && clues.size >= 4) openStModal('diag');
+          });
+          window.addEventListener('keyup', (e) => { skeys[e.key.toLowerCase()] = false; });
+
+          sc.addEventListener('mousedown', (e) => { if (!modalOpen) { drag = true; dragDist = 0; dragX = e.clientX; } });
+          window.addEventListener('mousemove', (e) => {
+            if (!drag || modalOpen || stage.style.display === 'none') return;
+            const dx = e.clientX - dragX; dragDist += Math.abs(dx); dragX = e.clientX; pl.angle += dx * 0.0055;
+          });
+          window.addEventListener('mouseup', () => {
+            if (drag && dragDist < 5 && !modalOpen && target) openStModal(target.id);
+            drag = false;
+          });
+
+          let last = performance.now();
+          function stepStage(now) {
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            if (stage.style.display !== 'none') {
+              if (!modalOpen) {
+                if (skeys['a'] || skeys['arrowleft']) pl.angle -= 2.2 * dt;
+                if (skeys['d'] || skeys['arrowright']) pl.angle += 2.2 * dt;
+                let fwd = (skeys['w'] || skeys['arrowup'] ? 1 : 0) - (skeys['s'] || skeys['arrowdown'] ? 1 : 0);
+                if (fwd !== 0) {
+                  const nx = pl.x + Math.cos(pl.angle) * fwd * 2.6 * dt;
+                  const ny = pl.y + Math.sin(pl.angle) * fwd * 2.6 * dt;
+                  if (!solid(nx + 0.22, pl.y) && !solid(nx - 0.22, pl.y)) pl.x = nx;
+                  if (!solid(pl.x, ny + 0.22) && !solid(pl.x, ny - 0.22)) pl.y = ny;
+                  pl.bob += dt * 10;
+                } else pl.bob = 0;
+
+                stZone.textContent = pl.x < 9.5 ? 'ZONA DE TRABAJO' : 'SALA DE REUNIÓN';
+                target = null;
+                let best = Infinity;
+                for (const ent of ents) {
+                  const d = Math.hypot(ent.x - pl.x, ent.y - pl.y);
+                  if (d > ent.range) continue;
+                  let df = Math.atan2(ent.y - pl.y, ent.x - pl.x) - pl.angle;
+                  while (df < -Math.PI) df += Math.PI * 2;
+                  while (df > Math.PI) df -= Math.PI * 2;
+                  if (Math.abs(df) < 0.36 && d < best) { best = d; target = ent; }
+                }
+                if (target) {
+                  stPrompt.textContent = '[E] ' + target.label;
+                  stPrompt.style.display = 'block';
+                  stReticle.style.borderColor = '#8ce8bd';
+                } else {
+                  stPrompt.style.display = 'none';
+                  stReticle.style.borderColor = 'rgba(154,224,192,0.55)';
+                }
+              }
+
+              const bob = Math.round(Math.sin(pl.bob) * 2);
+              const hor = 90 + bob;
+              sctx.fillStyle = '#070b0d'; sctx.fillRect(0, 0, 320, hor);
+              sctx.fillStyle = '#121a1c'; sctx.fillRect(0, hor, 320, 180 - hor);
+              const zb = new Float32Array(320);
+
+              for (let col = 0; col < 320; col++) {
+                const ra = pl.angle - Math.PI / 6 + (col / 320) * (Math.PI / 3);
+                const rdx = Math.cos(ra), rdy = Math.sin(ra);
+                let mx = Math.floor(pl.x), my = Math.floor(pl.y);
+                const ddx = Math.abs(1 / (rdx || 1e-6)), ddy = Math.abs(1 / (rdy || 1e-6));
+                let sx = rdx < 0 ? -1 : 1, sy = rdy < 0 ? -1 : 1;
+                let sdx = rdx < 0 ? (pl.x - mx) * ddx : (mx + 1 - pl.x) * ddx;
+                let sdy = rdy < 0 ? (pl.y - my) * ddy : (my + 1 - pl.y) * ddy;
+                let hit = 1, side = 0;
+                for (let s = 0; s < 28; s++) {
+                  if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; }
+                  else { sdy += ddy; my += sy; side = 1; }
+                  if (mx < 0 || mx >= 18 || my < 0 || my >= 11) { hit = 1; break; }
+                  if (MAP[my][mx] > 0) { hit = MAP[my][mx]; break; }
+                }
+                const pd = Math.max(0.2, side === 0 ? (mx - pl.x + (1 - sx) / 2) / (rdx || 1e-6) : (my - pl.y + (1 - sy) / 2) / (rdy || 1e-6));
+                const cd = pd * Math.cos(ra - pl.angle);
+                zb[col] = cd;
+                const desk = hit === 3 || hit === 4;
+                const fh = Math.floor(180 / cd);
+                const wh = desk ? Math.floor(fh * 0.52) : fh;
+                const dtTop = desk ? hor + Math.floor(fh * 0.02) : hor - Math.floor(wh / 2);
+                let l = Math.max(0.15, 1.1 - cd * 0.13) * (side === 1 ? 0.82 : 1);
+                let r = 42, g = 55, b = 56;
+                if (hit === 2) { r = 115; g = 132; b = 124; }
+                else if (hit === 3) { r = 74; g = 56; b = 44; }
+                else if (hit === 4) { r = 98; g = 198; b = 155; l = Math.max(l, 0.9); }
+                else if (hit === 5) { r = 105; g = 120; b = 116; }
+                sctx.fillStyle = `rgb(${Math.floor(r * l)},${Math.floor(g * l)},${Math.floor(b * l)})`;
+                sctx.fillRect(col, dtTop, 1, wh);
+              }
+
+              for (const ent of ents) {
+                if (ent.type !== 'npc' && ent.type !== 'docs') continue;
+                const dist = Math.hypot(ent.x - pl.x, ent.y - pl.y);
+                if (dist < 0.35 || dist > 10) continue;
+                let sa = Math.atan2(ent.y - pl.y, ent.x - pl.x) - pl.angle;
+                while (sa < -Math.PI) sa += Math.PI * 2;
+                while (sa > Math.PI) sa -= Math.PI * 2;
+                if (Math.abs(sa) > 0.7) continue;
+                const sx = Math.floor((0.5 + sa / (Math.PI / 3)) * 320);
+                if (sx >= 0 && sx < 320 && dist > zb[sx]) continue;
+                const sh = Math.floor(180 / dist);
+                const sw = Math.max(4, Math.floor(sh * 0.32));
+                const ty = hor - Math.floor(sh * 0.42);
+                if (ent.type === 'npc') {
+                  sctx.fillStyle = ent.id === 'dev_elena' ? '#568061' : '#7f918a';
+                  sctx.fillRect(sx - Math.floor(sw / 2), ty + Math.floor(sh * 0.25), sw, Math.floor(sh * 0.35));
+                  sctx.fillStyle = '#d1ac8e';
+                  sctx.fillRect(sx - Math.floor(sw * 0.35), ty + Math.floor(sh * 0.08), Math.max(2, Math.floor(sw * 0.7)), Math.max(2, Math.floor(sh * 0.16)));
+                } else {
+                  sctx.fillStyle = '#c8d4ce';
+                  sctx.fillRect(sx - 3, hor + Math.floor(sh * 0.05), 6, 3);
+                }
+              }
+
+              sctx.fillStyle = '#12181a'; sctx.fillRect(268, 146 + bob, 26, 36);
+              sctx.fillStyle = '#29363a'; sctx.fillRect(265, 142 + bob, 14, 10);
+            }
+            requestAnimationFrame(stepStage);
+          }
+          requestAnimationFrame(stepStage);
+        } else {
+          stage.style.display = 'block';
+        }
+      }
+
+      requestAnimationFrame(animateFX);
+    })();
+  </script>
+
+
+</body></html>

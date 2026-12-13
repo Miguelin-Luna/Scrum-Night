@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScrumNight — Consecuencias de tu intervención</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #050708;
+      color: #cfdcd6;
+      font-family: 'VT323', monospace;
+    }
+
+    #screen {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      background: radial-gradient(circle at 30% 40%, #0d1417 0%, #06090b 70%, #040607 100%);
+      padding: 28px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.16) 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #23302c;
+      padding-bottom: 14px;
+    }
+
+    .header-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eyebrow {
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #6b9984;
+      text-transform: uppercase;
+    }
+
+    .main-title {
+      font-family: 'Silkscreen', monospace;
+      font-size: 24px;
+      letter-spacing: 0.05em;
+      color: #e0ece6;
+      text-transform: uppercase;
+    }
+
+    .decision-switcher {
+      display: flex;
+      gap: 8px;
+      background: #090d0f;
+      border: 2px solid #25332f;
+      padding: 5px;
+    }
+
+    .dec-btn {
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      padding: 6px 12px;
+      background: #0e1416;
+      border: 1px solid #26332f;
+      color: #7c9189;
+      cursor: pointer;
+    }
+
+    .dec-btn.active-good {
+      background: #152b23;
+      border-color: #64b58f;
+      color: #dcf2e7;
+    }
+
+    .dec-btn.active-bad {
+      background: #2b1517;
+      border-color: #b05656;
+      color: #f2dede;
+    }
+
+    /* Main Content Grid */
+    .content-grid {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 28px;
+      flex: 1;
+      margin: 20px 0;
+      min-height: 0;
+    }
+
+    /* Left Column: Environmental Transition Viewport */
+    .env-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .viewport-frame {
+      position: relative;
+      width: 440px;
+      height: 300px;
+      background: #040607;
+      border: 3px solid #354742;
+      box-shadow: inset 0 0 0 2px #141c1a, 0 12px 30px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    canvas#env-canvas {
+      width: 434px;
+      height: 294px;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .env-caption {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgba(6, 10, 12, 0.9);
+      border: 1px solid #354742;
+      padding: 4px 10px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      color: #8cc9ab;
+      letter-spacing: 0.06em;
+    }
+
+    .env-caption.tense {
+      border-color: #7a3c3c;
+      color: #d68b8b;
+    }
+
+    .field-log {
+      flex: 1;
+      background: #090e10;
+      border: 2px solid #24312d;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .block-tag {
+      display: inline-block;
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      background: #121c19;
+      border: 1px solid #324740;
+      color: #84bfa3;
+      align-self: flex-start;
+    }
+
+    .block-tag.edu {
+      background: #10151c;
+      border-color: #394d63;
+      color: #8bb0d6;
+    }
+
+    .field-log ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 20px;
+      line-height: 1.25;
+      color: #b7c9c1;
+    }
+
+    .field-log li::before {
+      content: "› ";
+      color: #69a88a;
+    }
+
+    .field-log.tense li::before {
+      color: #b56262;
+    }
+
+    /* Right Column: Clear Separation between Observable Facts & Scrum Guide 2020 Analysis */
+    .narrative-column {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-facts {
+      background: #0a1012;
+      border: 2px solid #2b3b36;
+      border-left: 4px solid #63ab88;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.25s ease;
+    }
+
+    .panel-facts.tense {
+      border-left-color: #a85252;
+    }
+
+    .panel-facts h2 {
+      font-family: 'Silkscreen', monospace;
+      font-size: 13px;
+      color: #cfe0d8;
+      letter-spacing: 0.06em;
+    }
+
+    .panel-facts p {
+      font-size: 22px;
+      line-height: 1.35;
+      color: #bfd0c9;
+    }
+
+    /* Distinct Educational Analysis Section */
+    .panel-analysis {
+      flex: 1;
+      background: #080c10;
+      border: 2px solid #283645;
+      border-left: 4px solid #597ea3;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .analysis-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e2936;
+      padding-bottom: 8px;
+    }
+
+    .analysis-header h2 {
+      font-family: 'Silkscreen', monospace;
+      font-size: 14px;
+      color: #a3c4e6;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .panel-analysis p {
+      font-size: 21px;
+      line-height: 1.36;
+      color: #c2cfd9;
+    }
+
+    .scrum-principle {
+      margin-top: auto;
+      background: #0c1218;
+      border: 1px solid #27384a;
+      padding: 10px 14px;
+      font-size: 19px;
+      color: #93b3d4;
+    }
+
+    .scrum-principle b {
+      color: #c3dcf5;
+      font-weight: normal;
+    }
+
+    /* Footer Action */
+    .bottom-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px solid #1e2926;
+      padding-top: 14px;
+    }
+
+    .status-note {
+      font-size: 19px;
+      color: #70857d;
+    }
+
+    .btn-continue {
+      background: #162b23;
+      border: 2px solid #6ab893;
+      box-shadow: 0 0 0 2px #040607;
+      color: #e8f7ef;
+      font-family: 'Silkscreen', monospace;
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      padding: 12px 24px;
+      cursor: pointer;
+    }
+
+    .btn-continue:hover {
+      background: #1f3d32;
+      border-color: #8ee0b9;
+    }
+  </style>
+</head>
+<body>
+  <div id="screen">
+    <div class="scanlines"></div>
+
+    <header class="top-bar">
+      <div class="header-group">
+        <span class="eyebrow">REGISTRO DE INTERVENCIÓN • TURNO NOCTURNO</span>
+        <h1 class="main-title">Consecuencias de tu intervención</h1>
+      </div>
+
+      <div class="decision-switcher" aria-label="Simular tipo de intervención">
+        <button class="dec-btn active-good" id="btn-good">INTERVENCIÓN: PROTEGER EL SPRINT</button>
+        <button class="dec-btn" id="btn-bad">INTERVENCIÓN: EXIGIR HORAS EXTRA</button>
+      </div>
+    </header>
+
+    <div class="content-grid">
+      <div class="env-column">
+        <div class="viewport-frame">
+          <canvas id="env-canvas" width="220" height="150"></canvas>
+          <div class="env-caption" id="env-caption">ESTADO DE LA OFICINA: TENSIÓN REDUCIDA</div>
+        </div>
+
+        <section class="field-log" id="field-log">
+          <span class="block-tag">HECHOS OBSERVABLES EN LA OFICINA</span>
+          <ul id="facts-list">
+            <li>El zumbido del tubo fluorescente sobre el tablero del Sprint se estabiliza.</li>
+            <li>La tarjeta de Auth API pasa de bloqueo silencioso a revisión prioritaria.</li>
+            <li>Elena y Mateo regresan a la sala de reunión dispuestos a coordinarse.</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="narrative-column">
+        <section class="panel-facts" id="panel-facts">
+          <span class="block-tag">LO QUE OCURRIÓ EN EL ENTORNO</span>
+          <h2 id="facts-title">La oficina responde a la decisión del Scrum Master</h2>
+          <p id="facts-desc">
+            Tras frenar la entrada de nuevas historias no negociadas y abrir un espacio de diálogo en la sala de reunión, el silencio opresivo de la zona de trabajo cede. El monitor del equipo registra un nuevo mensaje acordando el contrato de la API para primera hora, y el tablero físico vuelve a reflejar el estado real del Sprint 14.
+          </p>
+        </section>
+
+        <section class="panel-analysis">
+          <div class="analysis-header">
+            <h2>Análisis de tu intervención</h2>
+            <span class="block-tag edu">GUÍA SCRUM 2020</span>
+          </div>
+          <p id="edu-desc">
+            Según la Guía Scrum 2020, el Scrum Master es responsable de establecer Scrum tal como se define en la guía y de servir al Equipo Scrum eliminando impedimentos para su progreso. Proteger el foco del Sprint Goal evita que el alcance cambie arbitrariamente sin renegociar con el Product Owner y los Developers.
+          </p>
+          <div class="scrum-principle" id="scrum-principle">
+            <b>Principio clave:</b> La transparencia y la seguridad psicológica permiten que la Daily Scrum funcione como inspección y adaptación real, no como un reporte de control.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="bottom-bar">
+      <div class="status-note" id="status-note">El entorno ha quedado registrado en tu bitácora de investigación.</div>
+      <div style="display:flex;gap:12px;">
+        <button class="btn-continue" style="background:#101719;border-color:#3a4f48;color:#b8cfc5;" id="btn-end-shift">CERRAR TURNO (VER RESULTADO)</button>
+        <button class="btn-continue" id="btn-continue">CONTINUAR CON LA INVESTIGACIÓN ▶</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const btnGood = document.getElementById('btn-good');
+      const btnBad = document.getElementById('btn-bad');
+      const envCaption = document.getElementById('env-caption');
+      const fieldLog = document.getElementById('field-log');
+      const factsList = document.getElementById('facts-list');
+      const panelFacts = document.getElementById('panel-facts');
+      const factsTitle = document.getElementById('facts-title');
+      const factsDesc = document.getElementById('facts-desc');
+      const eduDesc = document.getElementById('edu-desc');
+      const scrumPrinciple = document.getElementById('scrum-principle');
+      const btnContinue = document.getElementById('btn-continue');
+      const btnEndShift = document.getElementById('btn-end-shift');
+
+      let currentMode = 'good';
+      let transitionAlpha = 1.0;
+
+      function setMode(mode) {
+        currentMode = mode;
+        transitionAlpha = 1.0; // triggers subtle environmental transition flash
+
+        if (mode === 'good') {
+          btnGood.className = 'dec-btn active-good';
+          btnBad.className = 'dec-btn';
+          envCaption.className = 'env-caption';
+          envCaption.textContent = 'ESTADO DE LA OFICINA: TENSIÓN REDUCIDA';
+          fieldLog.className = 'field-log';
+          panelFacts.className = 'panel-facts';
+          factsList.innerHTML =
+            '<li>El zumbido del tubo fluorescente sobre el tablero del Sprint se estabiliza.</li>' +
+            '<li>La tarjeta de Auth API pasa de bloqueo silencioso a revisión prioritaria.</li>' +
+            '<li>Elena y Mateo regresan a la sala de reunión dispuestos a coordinarse.</li>';
+          factsTitle.textContent = 'La oficina responde a la decisión del Scrum Master';
+          factsDesc.textContent =
+            'Tras frenar la entrada de nuevas historias no negociadas y abrir un espacio de diálogo en la sala de reunión, el silencio opresivo de la zona de trabajo cede. El monitor del equipo registra un nuevo mensaje acordando el contrato de la API para primera hora, y el tablero físico vuelve a reflejar el estado real del Sprint 14.';
+          eduDesc.textContent =
+            'Según la Guía Scrum 2020, el Scrum Master es responsable de establecer Scrum tal como se define en la guía y de servir al Equipo Scrum eliminando impedimentos para su progreso. Proteger el foco del Sprint Goal evita que el alcance cambie arbitrariamente sin renegociar con el Product Owner y los Developers.';
+          scrumPrinciple.innerHTML =
+            '<b>Principio clave (Guía Scrum 2020):</b> La transparencia y la inspección continua en la Daily Scrum solo ocurren cuando existe confianza para exponer bloqueos sin represalias.';
+        } else {
+          btnGood.className = 'dec-btn';
+          btnBad.className = 'dec-btn active-bad';
+          envCaption.className = 'env-caption tense';
+          envCaption.textContent = 'ESTADO DE LA OFICINA: AISLAMIENTO Y DESGASTE';
+          fieldLog.className = 'field-log tense';
+          panelFacts.className = 'panel-facts tense';
+          factsList.innerHTML =
+            '<li>La luz sobre el tablero del Sprint vuelve a parpadear con fuerza.</li>' +
+            '<li>Los mensajes en el monitor muestran silencio absoluto en el canal del equipo.</li>' +
+            '<li>Las sillas de la sala de reunión quedan vacías; los Developers se aíslan.</li>';
+          factsTitle.textContent = 'La presión agrava la desconexión en el entorno';
+          factsDesc.textContent =
+            'Al exigir horas extra sin retirar las historias añadidas ni resolver el contrato de la API, la atmósfera de la oficina se vuelve más densa. Las tarjetas del tablero permanecen estancadas en rojo y el equipo evita compartir nuevos impedimentos por temor a más sobrecarga.';
+          eduDesc.textContent =
+            'La Guía Scrum 2020 establece que el Sprint Goal crea coherencia y enfoque, y que el alcance puede aclararse y renegociarse con el Product Owner a medida que se aprende más, nunca imponiendo sobrecarga unilateral. Ignorar los impedimentos deteriora los tres pilares del empirismo: transparencia, inspección y adaptación.';
+          scrumPrinciple.innerHTML =
+            '<b>Principio clave (Guía Scrum 2020):</b> El ritmo sostenible y el respeto entre miembros del Equipo Scrum son esenciales; ocultar bloqueos rompe la transparencia del incremento.';
+        }
+      }
+
+      btnGood.addEventListener('click', () => setMode('good'));
+      btnBad.addEventListener('click', () => setMode('bad'));
+      btnContinue.addEventListener('click', () => {
+        window.location.href = 'ScrumNightEscenario.html';
+      });
+      btnEndShift.addEventListener('click', () => {
+        const res = currentMode === 'good' ? 'win' : 'lose';
+        window.location.href = 'ScrumNightFinal.html?result=' + res;
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'bad') {
+        setMode('bad');
+      }
+
+      // Pixel-art environmental transition preview canvas (220x150)
+      const c = document.getElementById('env-canvas');
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      function drawEnv(time) {
+        if (transitionAlpha > 0) transitionAlpha = Math.max(0, transitionAlpha - 0.04);
+
+        const isGood = currentMode === 'good';
+        const flicker = !isGood && Math.sin(time * 0.022) * Math.sin(time * 0.05) > 0.65 ? 0.45 : 1;
+
+        // Background wall & floor
+        ctx.fillStyle = isGood ? '#172022' : '#141214';
+        ctx.fillRect(0, 0, 220, 96);
+        ctx.fillStyle = isGood ? '#11181a' : '#0d0b0c';
+        ctx.fillRect(0, 96, 220, 54);
+
+        // Sprint Board on wall
+        ctx.fillStyle = '#2d3836';
+        ctx.fillRect(24, 20, 74, 44);
+        ctx.fillStyle = isGood ? '#82948e' : '#616967';
+        ctx.fillRect(27, 23, 68, 38);
+        // Sticky notes reflecting outcome
+        ctx.fillStyle = isGood ? '#69ad8b' : '#b55656';
+        ctx.fillRect(34, 30, 10, 8);
+        ctx.fillRect(52, 30, 10, 8);
+        ctx.fillStyle = isGood ? '#69ad8b' : '#b55656';
+        ctx.fillRect(72, 36, 10, 8);
+
+        // Glowing Monitor on desk
+        ctx.fillStyle = '#3b2d24';
+        ctx.fillRect(126, 74, 72, 26);
+        ctx.fillStyle = '#182022';
+        ctx.fillRect(146, 52, 32, 22);
+        ctx.fillStyle = isGood ? '#69c79f' : '#283633';
+        ctx.fillRect(149, 55, 26, 16);
+
+        // Developers silhouettes (present & engaged vs absent/dark)
+        if (isGood) {
+          ctx.fillStyle = '#567d60';
+          ctx.fillRect(42, 82, 12, 22);
+          ctx.fillStyle = '#cfa98c';
+          ctx.fillRect(44, 74, 8, 8);
+
+          ctx.fillStyle = '#7e8f89';
+          ctx.fillRect(68, 82, 12, 22);
+          ctx.fillStyle = '#cfa98c';
+          ctx.fillRect(70, 74, 8, 8);
+        } else {
+          // Empty chairs in shadow
+          ctx.fillStyle = '#1f2626';
+          ctx.fillRect(42, 88, 12, 14);
+          ctx.fillRect(68, 88, 12, 14);
+        }
+
+        // Ambient light cone
+        const grad = ctx.createRadialGradient(61, 38, 6, 61, 58, 95);
+        grad.addColorStop(0, isGood ? 'rgba(135, 210, 175, 0.22)' : `rgba(195, 90, 90, ${0.18 * flicker})`);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 220, 150);
+
+        // Transition flash when switching intervention
+        if (transitionAlpha > 0) {
+          ctx.fillStyle = `rgba(4, 8, 9, ${transitionAlpha * 0.85})`;
+          ctx.fillRect(0, 0, 220, 150);
+        }
+
+        requestAnimationFrame(drawEnv);
+      }
+
+      // Web Audio API — Nocturnal Drone & Outcome Stinger
+      let audioCtx = null;
+      let audioMuted = false;
+      let masterGain = null;
+      let droneStarted = false;
+
+      const audioBtn = document.createElement('button');
+      audioBtn.textContent = 'AUDIO: ON';
+      audioBtn.className = 'dec-btn';
+      audioBtn.style.color = '#8cc9ab';
+      document.querySelector('.decision-switcher').appendChild(audioBtn);
+
+      function initAudio() {
+        if (audioMuted) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.2;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!droneStarted) {
+          droneStarted = true;
+          const o = audioCtx.createOscillator();
+          const f = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.value = 54;
+          f.type = 'lowpass';
+          f.frequency.value = 135;
+          g.gain.value = 0.28;
+          o.connect(f);
+          f.connect(g);
+          g.connect(masterGain);
+          o.start();
+        }
+      }
+
+      function playStinger(good) {
+        if (audioMuted || !audioCtx) return;
+        const freqs = good ? [220, 277] : [138, 146];
+        freqs.forEach((fq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = good ? 'triangle' : 'sawtooth';
+          o.frequency.value = fq;
+          g.gain.setValueAtTime(0.08, audioCtx.currentTime + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+          o.connect(g);
+          g.connect(masterGain);
+          o.start(audioCtx.currentTime + idx * 0.08);
+          o.stop(audioCtx.currentTime + 0.46);
+        });
+      }
+
+      audioBtn.addEventListener('click', () => {
+        audioMuted = !audioMuted;
+        audioBtn.textContent = audioMuted ? 'AUDIO: OFF' : 'AUDIO: ON';
+        audioBtn.style.color = audioMuted ? '#6f827b' : '#8cc9ab';
+        if (masterGain) masterGain.gain.value = audioMuted ? 0 : 0.2;
+        if (!audioMuted) initAudio();
+      });
+
+      window.addEventListener('pointerdown', initAudio, { once: true });
+      btnGood.addEventListener('click', () => playStinger(true));
+      btnBad.addEventListener('click', () => playStinger(false));
+
+      requestAnimationFrame(drawEnv);
+    })();
+  </script>
+</body>
+</html>

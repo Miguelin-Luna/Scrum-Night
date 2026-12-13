@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScrumNight — Escenario Primera Persona (Godot 2.5D)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #040608;
+      font-family: 'VT323', monospace;
+      color: #d2ded8;
+    }
+
+    #game-viewport {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      background: #040608;
+      overflow: hidden;
+    }
+
+    canvas#fp-canvas {
+      display: block;
+      width: 1280px;
+      height: 720px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: grab;
+    }
+
+    canvas#fp-canvas:active {
+      cursor: grabbing;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .reticle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      margin-left: -5px;
+      margin-top: -5px;
+      border: 2px solid rgba(154, 224, 192, 0.55);
+      pointer-events: none;
+      z-index: 8;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+
+    .reticle.target {
+      transform: scale(1.55);
+      border-color: #8ce8bd;
+      box-shadow: 0 0 10px rgba(140, 232, 189, 0.75);
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-left-stack {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .hud-badge {
+      background: rgba(9, 14, 16, 0.88);
+      border: 2px solid #354742;
+      box-shadow: 0 0 0 2px #050709, 0 4px 14px rgba(0, 0, 0, 0.75);
+      padding: 6px 12px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #a9c2b8;
+      text-transform: uppercase;
+    }
+
+    .hud-badge span.accent {
+      color: #7ccca6;
+    }
+
+    .hud-right-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .btn-diagnosis {
+      pointer-events: auto;
+      display: none;
+      background: #172e26;
+      border: 2px solid #74c9a2;
+      box-shadow: 0 0 0 2px #050709, 0 0 18px rgba(116, 201, 162, 0.4);
+      color: #e9f7f0;
+      font-family: 'Silkscreen', monospace;
+      font-size: 12px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    .btn-diagnosis.ready {
+      display: block;
+    }
+
+    .btn-diagnosis:hover {
+      background: #214237;
+    }
+
+    canvas#minimap {
+      position: absolute;
+      right: 18px;
+      bottom: 16px;
+      width: 180px;
+      height: 110px;
+      border: 2px solid #354742;
+      box-shadow: 0 0 0 2px #050709;
+      background: rgba(8, 12, 14, 0.9);
+      image-rendering: pixelated;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #interact-prompt {
+      position: absolute;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      background: rgba(9, 14, 16, 0.94);
+      border: 2px solid #74c7a8;
+      box-shadow: 0 0 0 2px #050709, 0 6px 16px rgba(0, 0, 0, 0.8);
+      padding: 7px 16px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 12px;
+      color: #dcf5e9;
+      display: none;
+      z-index: 12;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    #interact-prompt.visible {
+      display: block;
+    }
+
+    .hud-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      background: rgba(9, 14, 16, 0.86);
+      border: 2px solid #2b3835;
+      box-shadow: 0 0 0 2px #050709;
+      padding: 6px 12px;
+      font-family: 'VT323', monospace;
+      font-size: 18px;
+      color: #8fa39b;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-controls b {
+      color: #cbe0d6;
+      font-weight: normal;
+    }
+
+    /* Diegetic Inspection / Dialogue / Sprint Board Modal */
+    #modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 7, 9, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+    }
+
+    #modal-overlay.active {
+      display: flex;
+    }
+
+    .godot-panel {
+      width: 900px;
+      background: #0c1215;
+      border: 3px solid #49635b;
+      box-shadow:
+        inset 0 0 0 2px #1a2623,
+        0 0 0 4px #040607,
+        0 24px 54px rgba(0, 0, 0, 0.92);
+      padding: 22px 26px;
+      color: #d6e2dc;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #263531;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-family: 'Silkscreen', monospace;
+      font-size: 15px;
+      color: #84c7a7;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .panel-close {
+      background: #17211f;
+      border: 2px solid #3c524b;
+      color: #b7ccc3;
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .panel-close:hover {
+      background: #23332f;
+      border-color: #699687;
+      color: #e6f2ec;
+    }
+
+    .panel-body {
+      font-family: 'VT323', monospace;
+      font-size: 22px;
+      line-height: 1.35;
+      color: #cfdcd6;
+    }
+
+    .panel-choices {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      background: #131c1a;
+      border: 2px solid #354a44;
+      color: #a9c7ba;
+      font-family: 'VT323', monospace;
+      font-size: 21px;
+      padding: 8px 14px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .choice-btn:hover {
+      background: #1d2b28;
+      border-color: #79b89c;
+      color: #e6f5ee;
+    }
+
+    /* Interactive Sprint Board inside Modal */
+    .sprint-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .sprint-col {
+      background: #090e10;
+      border: 2px solid #263330;
+      padding: 10px;
+    }
+
+    .sprint-col h4 {
+      font-family: 'Silkscreen', monospace;
+      font-size: 11px;
+      color: #7ea396;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #1e2926;
+      padding-bottom: 5px;
+    }
+
+    .sticky {
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 18px;
+      line-height: 1.15;
+      border-left: 4px solid;
+      background: #141c1e;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.1s ease;
+    }
+
+    .sticky:hover {
+      background: #1b2629;
+      transform: translateX(3px);
+    }
+
+    .sticky.warn { border-color: #c79c4e; color: #e6d3a7; }
+    .sticky.danger { border-color: #b55454; color: #e8b7b7; }
+    .sticky.ok { border-color: #5b997c; color: #b7dccb; }
+
+    .sticky-detail {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #070b0c;
+      border: 1px solid #2e403b;
+      color: #a7d4be;
+      font-size: 19px;
+    }
+
+    .crt-log {
+      background: #060b0a;
+      border: 2px solid #2b453d;
+      padding: 12px 14px;
+      font-size: 20px;
+      color: #8ad4b0;
+      margin-top: 10px;
+    }
+
+    .crt-log .msg-time {
+      color: #4d7866;
+      margin-right: 6px;
+    }
+
+    .summary-box {
+      background: #0a1012;
+      border: 2px solid #334a43;
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+
+    .summary-box li {
+      margin-left: 18px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-viewport">
+    <canvas id="fp-canvas" width="400" height="225"></canvas>
+    <div class="scanlines"></div>
+    <div class="reticle" id="reticle"></div>
+
+    <div class="hud-top">
+      <div class="hud-left-stack">
+        <div class="hud-badge">PRIMERA PERSONA &nbsp;|&nbsp; <span id="zone-label" class="accent">ZONA DE TRABAJO</span></div>
+        <div class="hud-badge">HORA: <span class="accent">23:42</span></div>
+      </div>
+      <div class="hud-right-stack">
+        <div class="hud-badge">PISTAS: <span id="clues-label" class="accent">0 / 4</span></div>
+        <button class="btn-diagnosis" id="btn-diagnosis">[R] COMPLETAR DIAGNÓSTICO SCRUM</button>
+      </div>
+    </div>
+
+    <div id="interact-prompt">[E] INSPECCIONAR</div>
+    <canvas id="minimap" width="144" height="88"></canvas>
+
+    <div class="hud-controls">
+      <b>[W/S]</b> Avanzar/Retroceder &nbsp;•&nbsp; <b>[A/D o Arrastrar]</b> Girar vista &nbsp;•&nbsp; <b>[E / Clic]</b> Investigar
+    </div>
+
+    <div id="modal-overlay">
+      <div class="godot-panel">
+        <div class="panel-header">
+          <div class="panel-title" id="modal-title">INSPECCIÓN</div>
+          <button class="panel-close" id="modal-close">[ESC] CERRAR</button>
+        </div>
+        <div class="panel-body" id="modal-body"></div>
+        <div class="panel-choices" id="modal-choices"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('fp-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+
+      const miniCanvas = document.getElementById('minimap');
+      const miniCtx = miniCanvas.getContext('2d');
+
+      const zoneLabel = document.getElementById('zone-label');
+      const cluesLabel = document.getElementById('clues-label');
+      const btnDiagnosis = document.getElementById('btn-diagnosis');
+      const interactPrompt = document.getElementById('interact-prompt');
+      const reticle = document.getElementById('reticle');
+      const modalOverlay = document.getElementById('modal-overlay');
+      const modalTitle = document.getElementById('modal-title');
+      const modalBody = document.getElementById('modal-body');
+      const modalChoices = document.getElementById('modal-choices');
+      const modalClose = document.getElementById('modal-close');
+
+      const RW = 400;
+      const RH = 225;
+      const FOV = Math.PI / 3;
+      const TEX = 64;
+
+      // Generate crisp 64x64 procedural pixel-art textures
+      function makeTex(drawFn) {
+        const c = document.createElement('canvas');
+        c.width = TEX;
+        c.height = TEX;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        drawFn(g);
+        return g.getImageData(0, 0, TEX, TEX).data;
+      }
+
+      // 1: Office Acoustic Wall with panel seams & baseboard
+      const texWall = makeTex((g) => {
+        g.fillStyle = '#253033';
+        g.fillRect(0, 0, 64, 64);
+        // Upper acoustic grid
+        g.fillStyle = '#1e2729';
+        g.fillRect(0, 0, 64, 4);
+        g.fillRect(0, 32, 64, 2);
+        g.fillRect(31, 0, 2, 64);
+        // Subtle vertical texture
+        g.fillStyle = '#2b383b';
+        for (let x = 4; x < 64; x += 8) g.fillRect(x, 6, 1, 24);
+        // Baseboard
+        g.fillStyle = '#141a1c';
+        g.fillRect(0, 56, 64, 8);
+        g.fillStyle = '#334245';
+        g.fillRect(0, 55, 64, 1);
+      });
+
+      // 2: Tablero del Sprint (Detailed 64x64 pixel art Sprint Board on wall!)
+      const texSprintBoard = makeTex((g) => {
+        // Wall behind board
+        g.fillStyle = '#242f31';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#141a1c';
+        g.fillRect(0, 56, 64, 8);
+        // Aluminum frame
+        g.fillStyle = '#3e4c4a';
+        g.fillRect(4, 10, 56, 38);
+        // Whiteboard surface
+        g.fillStyle = '#8b9c96';
+        g.fillRect(6, 12, 52, 34);
+        // Top header bar "SPRINT 14"
+        g.fillStyle = '#3a4d47';
+        g.fillRect(8, 13, 48, 4);
+        // 3 Column dividers
+        g.fillStyle = '#5f6e69';
+        g.fillRect(23, 18, 1, 26);
+        g.fillRect(40, 18, 1, 26);
+        // Sticky notes (TODO / DOING / BLOCKED)
+        const stickies = [
+          [9, 20, '#d1b562'], [16, 22, '#d1b562'], [10, 29, '#69a888'],
+          [26, 20, '#c46262'], [33, 21, '#69a888'], [27, 29, '#c46262'],
+          [44, 20, '#c46262'], [50, 25, '#6488a3'], [44, 32, '#c46262']
+        ];
+        for (const [sx, sy, col] of stickies) {
+          g.fillStyle = col;
+          g.fillRect(sx, sy, 5, 5);
+          g.fillStyle = 'rgba(0,0,0,0.28)';
+          g.fillRect(sx + 1, sy + 2, 3, 1);
+        }
+        // Marker tray
+        g.fillStyle = '#2b3634';
+        g.fillRect(10, 47, 44, 2);
+        g.fillStyle = '#c46262';
+        g.fillRect(14, 46, 4, 1);
+        g.fillStyle = '#69a888';
+        g.fillRect(22, 46, 4, 1);
+      });
+
+      // 3: Wooden Desk / Cubicle
+      const texDesk = makeTex((g) => {
+        g.fillStyle = '#47362b';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#5c4638';
+        g.fillRect(0, 0, 64, 8);
+        g.fillStyle = '#30241d';
+        g.fillRect(0, 8, 64, 2);
+        // Drawer lines
+        g.fillStyle = '#291e18';
+        g.fillRect(4, 16, 24, 20);
+        g.fillRect(36, 16, 24, 20);
+        g.fillStyle = '#735a49';
+        g.fillRect(13, 24, 6, 2);
+        g.fillRect(45, 24, 6, 2);
+      });
+
+      // 4: Glowing CRT Computer Station
+      const texComputer = makeTex((g) => {
+        g.fillStyle = '#47362b';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#5c4638';
+        g.fillRect(0, 0, 64, 8);
+        // Monitor casing
+        g.fillStyle = '#182022';
+        g.fillRect(14, 10, 36, 28);
+        // Glowing green-cyan screen
+        g.fillStyle = '#5ec49b';
+        g.fillRect(17, 13, 30, 22);
+        // Chat message lines on CRT
+        g.fillStyle = '#d7faea';
+        g.fillRect(19, 16, 18, 2);
+        g.fillRect(19, 20, 24, 2);
+        g.fillStyle = '#a2ebd0';
+        g.fillRect(19, 24, 14, 2);
+        g.fillRect(19, 28, 20, 2);
+        // Monitor stand
+        g.fillStyle = '#242e30';
+        g.fillRect(28, 38, 8, 6);
+      });
+
+      // 5: Meeting Room Scrum Whiteboard
+      const texWhiteboard = makeTex((g) => {
+        g.fillStyle = '#212b2d';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#141a1c';
+        g.fillRect(0, 56, 64, 8);
+        g.fillStyle = '#3b4846';
+        g.fillRect(4, 10, 56, 38);
+        g.fillStyle = '#7e8f8a';
+        g.fillRect(6, 12, 52, 34);
+        // Burndown chart axes
+        g.fillStyle = '#2c3835';
+        g.fillRect(10, 18, 1, 24);
+        g.fillRect(10, 42, 24, 1);
+        // Red stalled burndown line
+        g.fillStyle = '#b54f4f';
+        g.fillRect(12, 20, 5, 2);
+        g.fillRect(17, 22, 6, 2);
+        g.fillRect(23, 22, 9, 2);
+        // Scrum table lines
+        g.fillStyle = '#3b4a46';
+        g.fillRect(38, 18, 16, 1);
+        g.fillRect(38, 24, 16, 1);
+        g.fillRect(38, 30, 16, 1);
+        g.fillRect(45, 18, 1, 22);
+      });
+
+      // 6: Moonlit Office Window Wall
+      const texWindow = makeTex((g) => {
+        g.fillStyle = '#202a2d';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#0e1418';
+        g.fillRect(8, 10, 48, 34);
+        g.fillStyle = '#284359';
+        g.fillRect(10, 12, 44, 30);
+        // Horizontal blinds
+        g.fillStyle = '#15222b';
+        for (let y = 14; y < 40; y += 4) {
+          g.fillRect(10, y, 44, 2);
+        }
+        g.fillStyle = '#141a1c';
+        g.fillRect(0, 56, 64, 8);
+      });
+
+      const TEXTURES = {
+        1: texWall,
+        2: texSprintBoard,
+        3: texDesk,
+        4: texComputer,
+        5: texWhiteboard,
+        6: texWindow
+      };
+
+      // 2D Grid Map (18 x 11)
+      // Cols 1..8: Zona de Trabajo | Col 9: Partition wall with open doorway at rows 5..6 | Cols 10..16: Sala de Reunión
+      const MAP = [
+        [1, 6, 1, 2, 2, 2, 1, 6, 1, 1, 1, 6, 5, 5, 5, 1, 6, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+        [6, 0, 3, 3, 0, 4, 3, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 6],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 3, 3, 3, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+        [6, 0, 3, 3, 0, 0, 3, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 6],
+        [1, 0, 3, 3, 0, 0, 3, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+      ];
+      const MAP_W = MAP[0].length;
+      const MAP_H = MAP.length;
+
+      const player = {
+        x: 4.5,
+        y: 5.5,
+        angle: -Math.PI / 2,
+        bob: 0
+      };
+
+      const entities = [
+        { id: 'sprint_board', label: 'Tablero del Sprint', x: 4.5, y: 1.2, type: 'marker', clue: true, range: 2.5 },
+        { id: 'computer_msg', label: 'Computadora (Mensajes)', x: 5.5, y: 3.15, type: 'marker', clue: true, range: 2.1 },
+        { id: 'documents', label: 'Documentos del Equipo', x: 6.5, y: 3.15, type: 'docs', clue: true, range: 2.1 },
+        { id: 'dev_elena', label: 'Elena (Backend Dev)', x: 12.2, y: 6.8, type: 'npc_elena', clue: true, range: 2.4 },
+        { id: 'dev_mateo', label: 'Mateo (Frontend Dev)', x: 14.5, y: 6.8, type: 'npc_mateo', clue: false, range: 2.4 },
+        // Decorative office chairs & lamps for depth
+        { id: 'chair1', x: 2.5, y: 3.3, type: 'chair', range: 0 },
+        { id: 'chair2', x: 12.8, y: 3.6, type: 'chair', range: 0 },
+        { id: 'chair3', x: 14.2, y: 3.6, type: 'chair', range: 0 }
+      ];
+
+      const keys = {};
+      let activeModal = false;
+      const discoveredClues = new Set();
+      let isDragging = false;
+      let lastMouseX = 0;
+      let currentTarget = null;
+      let dragDistance = 0;
+
+      // Offscreen pixel buffer for fast textured raycasting
+      const frameImg = ctx.createImageData(RW, RH);
+      const buf = frameImg.data;
+
+      function isSolid(x, y) {
+        const mx = Math.floor(x);
+        const my = Math.floor(y);
+        if (mx < 0 || mx >= MAP_W || my < 0 || my >= MAP_H) return true;
+        return MAP[my][mx] !== 0;
+      }
+
+      function openInspection(id) {
+        activeModal = true;
+        modalChoices.innerHTML = '';
+
+        const ent = entities.find(e => e.id === id);
+        if (ent && ent.clue) {
+          discoveredClues.add(id);
+          cluesLabel.textContent = discoveredClues.size + ' / 4';
+          if (discoveredClues.size >= 4) {
+            btnDiagnosis.classList.add('ready');
+          }
+        }
+
+        if (id === 'sprint_board') {
+          modalTitle.textContent = 'TABLERO DEL SPRINT — SPRINT 14 (HAZ CLIC EN CADA TARJETA)';
+          modalBody.innerHTML =
+            'Notas adhesivas desordenadas bajo la luz fría. Haz clic en cualquier tarjeta para revisar su historial:' +
+            '<div class="sprint-grid">' +
+              '<div class="sprint-col"><h4>POR HACER</h4>' +
+                '<div class="sticky warn" data-detail="Sin responsable asignado desde el inicio del Sprint. Falta refinamiento técnico.">Validación de tokens</div>' +
+                '<div class="sticky warn" data-detail="Bloqueada esperando que el entorno de pruebas vuelva a funcionar.">Tests E2E de pagos</div>' +
+              '</div>' +
+              '<div class="sprint-col"><h4>EN PROGRESO</h4>' +
+                '<div class="sticky danger" data-detail="4 días estancada. El contrato de API cambió sin aviso tras la Daily.">Refactor Auth API (4d)</div>' +
+                '<div class="sticky ok" data-detail="Avance estable, pero depende de Auth API para cerrar.">Pantalla de perfil</div>' +
+              '</div>' +
+              '<div class="sprint-col"><h4>BLOQUEADO</h4>' +
+                '<div class="sticky danger" data-detail="El Product Owner agregó 3 historias nuevas el miércoles sin retirar ninguna.">Cambio de alcance</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sticky-detail" id="sticky-detail">Selecciona una tarjeta del tablero para inspeccionar el impedimento.</div>';
+
+          modalBody.querySelectorAll('.sticky').forEach((card) => {
+            card.addEventListener('click', () => {
+              document.getElementById('sticky-detail').textContent = card.dataset.detail;
+            });
+          });
+        } else if (id === 'computer_msg') {
+          modalTitle.textContent = 'COMPUTADORA #04 — MENSAJES INTERNOS';
+          modalBody.innerHTML =
+            'El monitor sigue encendido. El historial del canal del equipo revela frustración y falta de coordinación:' +
+            '<div class="crt-log">' +
+              '<div><span class="msg-time">[21:14]</span><b>Mateo:</b> ¿Alguien sabe si el endpoint de Auth cambió otra vez?</div>' +
+              '<div><span class="msg-time">[21:42]</span><b>Elena:</b> Sí, lo cambiaron sin avisar en la Daily. Llevo dos días rehaciendo pruebas.</div>' +
+              '<div><span class="msg-time">[22:08]</span><b>Mateo:</b> Mejor ni digamos nada en la reunión... nadie escucha los bloqueos.</div>' +
+            '</div>';
+        } else if (id === 'documents') {
+          modalTitle.textContent = 'DOCUMENTOS DEL EQUIPO — ESCRITORIO';
+          modalBody.innerHTML =
+            'Carpetas abiertas con anotaciones de las últimas ceremonias:<br><br>' +
+            '• <b>Acta de Retrospectiva #13:</b> "Las Daily se volvieron reportes de control y no espacios para destrabar problemas."<br>' +
+            '• <b>Registro de Deuda Técnica:</b> 14 incidencias críticas postergadas por cambios de alcance a mitad del Sprint.';
+        } else if (id === 'dev_elena') {
+          modalTitle.textContent = 'ELENA (BACKEND DEVELOPER)';
+          modalBody.innerHTML =
+            '"¿Scrum Master? Qué bueno verte por aquí. Nos agregaron tres historias nuevas el miércoles sin quitar nada del Sprint."';
+          addChoice('¿Por qué no levantaron el bloqueo en la Daily?', () => {
+            modalBody.innerHTML =
+              '"Cada vez que mencionamos un retraso nos piden horas extra en vez de revisar el alcance. Por eso el equipo dejó de hablar."';
+            modalChoices.innerHTML = '';
+          });
+          addChoice('Mañana protegeremos el objetivo del Sprint con el PO.', () => {
+            modalBody.innerHTML =
+              '"Gracias. Si frenamos los cambios imprevistos, podemos destrabar Auth API esta misma semana."';
+            modalChoices.innerHTML = '';
+          });
+        } else if (id === 'dev_mateo') {
+          modalTitle.textContent = 'MATEO (FRONTEND DEVELOPER)';
+          modalBody.innerHTML =
+            '"Trabajamos aislados en esta oficina. Revisa los mensajes en mi computadora de la zona de trabajo para ver lo que pasó hoy."';
+          addChoice('¿Qué necesitas para avanzar en Frontend?', () => {
+            modalBody.innerHTML =
+              '"Solo que el contrato de la API se acuerde antes y que las Daily sirvan para coordinarnos, no para vigilar."';
+            modalChoices.innerHTML = '';
+          });
+        } else if (id === 'final_diagnosis') {
+          modalTitle.textContent = 'DIAGNÓSTICO FINAL SCRUM — SPRINT 14';
+          modalBody.innerHTML =
+            'Has reunido las 4 pistas clave de la oficina. Selecciona la decisión estratégica para cerrar el turno:' +
+            '<div class="summary-box"><ul>' +
+              '<li><b>Tablero:</b> Bloqueos acumulados sin visibilidad ni apoyo del Product Owner.</li>' +
+              '<li><b>Mensajes:</b> Cambios técnicos sin coordinación entre Backend y Frontend.</li>' +
+              '<li><b>Documentos:</b> Daily convertida en reporte de control y deuda técnica creciente.</li>' +
+              '<li><b>Equipo:</b> Miedo a reportar impedimentos por sobrecarga de alcance.</li>' +
+            '</ul></div>';
+          addChoice('1) Proteger el alcance del Sprint, restablecer la Daily colaborativa y desbloquear al equipo con el PO.', () => {
+            window.location.href = 'ScrumNightConsecuencias.html?mode=good';
+          });
+          addChoice('2) Exigir horas extra al equipo para terminar todas las tarjetas agregadas.', () => {
+            window.location.href = 'ScrumNightConsecuencias.html?mode=bad';
+          });
+        }
+
+        modalOverlay.classList.add('active');
+      }
+
+      function addChoice(label, onClick) {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = '> ' + label;
+        btn.onclick = onClick;
+        modalChoices.appendChild(btn);
+      }
+
+      function closeModal() {
+        activeModal = false;
+        modalOverlay.classList.remove('active');
+      }
+
+      modalClose.addEventListener('click', closeModal);
+      btnDiagnosis.addEventListener('click', () => openInspection('final_diagnosis'));
+      interactPrompt.addEventListener('click', () => {
+        if (currentTarget) openInspection(currentTarget.id);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (k === 'escape' && activeModal) {
+          closeModal();
+        } else if ((k === 'e' || k === ' ') && !activeModal && currentTarget) {
+          openInspection(currentTarget.id);
+        } else if (k === 'r' && !activeModal && discoveredClues.size >= 4) {
+          openInspection('final_diagnosis');
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (activeModal) return;
+        isDragging = true;
+        dragDistance = 0;
+        lastMouseX = e.clientX;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging || activeModal) return;
+        const dx = e.clientX - lastMouseX;
+        dragDistance += Math.abs(dx);
+        lastMouseX = e.clientX;
+        player.angle += dx * 0.0055;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isDragging && dragDistance < 5 && !activeModal && currentTarget) {
+          openInspection(currentTarget.id);
+        }
+        isDragging = false;
+      });
+
+      function update(dt) {
+        if (activeModal) return;
+
+        const moveSpeed = 2.7 * dt;
+        const rotSpeed = 2.2 * dt;
+
+        if (keys['a'] || keys['arrowleft']) player.angle -= rotSpeed;
+        if (keys['d'] || keys['arrowright']) player.angle += rotSpeed;
+
+        let forward = 0;
+        if (keys['w'] || keys['arrowup']) forward += 1;
+        if (keys['s'] || keys['arrowdown']) forward -= 1;
+
+        if (forward !== 0) {
+          const nx = player.x + Math.cos(player.angle) * forward * moveSpeed;
+          const ny = player.y + Math.sin(player.angle) * forward * moveSpeed;
+          const margin = 0.24;
+          if (!isSolid(nx + margin, player.y) && !isSolid(nx - margin, player.y)) player.x = nx;
+          if (!isSolid(player.x, ny + margin) && !isSolid(player.x, ny - margin)) player.y = ny;
+          player.bob += dt * 10;
+        } else {
+          player.bob = 0;
+        }
+
+        zoneLabel.textContent = player.x < 9.5 ? 'ZONA DE TRABAJO' : 'SALA DE REUNIÓN';
+
+        currentTarget = null;
+        let bestScore = Infinity;
+        for (const ent of entities) {
+          if (!ent.range) continue;
+          const dx = ent.x - player.x;
+          const dy = ent.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > ent.range) continue;
+
+          let diff = Math.atan2(dy, dx) - player.angle;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+
+          if (Math.abs(diff) < 0.36 && dist < bestScore) {
+            bestScore = dist;
+            currentTarget = ent;
+          }
+        }
+
+        if (currentTarget) {
+          interactPrompt.textContent = `[E] ${currentTarget.label}`;
+          interactPrompt.classList.add('visible');
+          reticle.classList.add('target');
+        } else {
+          interactPrompt.classList.remove('visible');
+          reticle.classList.remove('target');
+        }
+      }
+
+      function renderScene(time) {
+        const bobOffset = Math.round(Math.sin(player.bob) * 2);
+        const horizon = Math.floor(RH / 2) + bobOffset;
+
+        // Fill ceiling & floor pixel-by-pixel with subtle distance shading
+        for (let y = 0; y < RH; y++) {
+          const isCeil = y < horizon;
+          const dy = isCeil ? horizon - y : y - horizon;
+          const t = Math.min(1, dy / (RH * 0.5));
+          const r = isCeil ? Math.floor(7 + t * 8) : Math.floor(11 + t * 14);
+          const g = isCeil ? Math.floor(10 + t * 11) : Math.floor(16 + t * 18);
+          const b = isCeil ? Math.floor(12 + t * 13) : Math.floor(18 + t * 20);
+          // Subtle ceiling/floor tile bands
+          const band = (dy % 14 === 0) ? 0.85 : 1.0;
+          const rr = Math.floor(r * band), gg = Math.floor(g * band), bb = Math.floor(b * band);
+          for (let x = 0; x < RW; x++) {
+            const idx = (y * RW + x) * 4;
+            buf[idx] = rr;
+            buf[idx + 1] = gg;
+            buf[idx + 2] = bb;
+            buf[idx + 3] = 255;
+          }
+        }
+
+        const zBuffer = new Float32Array(RW);
+        const flicker = Math.sin(time * 0.015) * Math.sin(time * 0.041) > 0.78 ? 0.62 : 1.0;
+
+        // Raycast textured walls & desks
+        for (let col = 0; col < RW; col++) {
+          const rayAngle = player.angle - FOV / 2 + (col / RW) * FOV;
+          const rayDirX = Math.cos(rayAngle);
+          const rayDirY = Math.sin(rayAngle);
+
+          let mapX = Math.floor(player.x);
+          let mapY = Math.floor(player.y);
+
+          const deltaDistX = Math.abs(1 / (rayDirX || 1e-6));
+          const deltaDistY = Math.abs(1 / (rayDirY || 1e-6));
+
+          let stepX, stepY, sideDistX, sideDistY;
+          if (rayDirX < 0) {
+            stepX = -1;
+            sideDistX = (player.x - mapX) * deltaDistX;
+          } else {
+            stepX = 1;
+            sideDistX = (mapX + 1 - player.x) * deltaDistX;
+          }
+          if (rayDirY < 0) {
+            stepY = -1;
+            sideDistY = (player.y - mapY) * deltaDistY;
+          } else {
+            stepY = 1;
+            sideDistY = (mapY + 1 - player.y) * deltaDistY;
+          }
+
+          let hit = 0;
+          let side = 0;
+          for (let step = 0; step < 32; step++) {
+            if (sideDistX < sideDistY) {
+              sideDistX += deltaDistX;
+              mapX += stepX;
+              side = 0;
+            } else {
+              sideDistY += deltaDistY;
+              mapY += stepY;
+              side = 1;
+            }
+            if (mapX < 0 || mapX >= MAP_W || mapY < 0 || mapY >= MAP_H) {
+              hit = 1;
+              break;
+            }
+            if (MAP[mapY][mapX] > 0) {
+              hit = MAP[mapY][mapX];
+              break;
+            }
+          }
+
+          let perpDist = side === 0
+            ? (mapX - player.x + (1 - stepX) / 2) / (rayDirX || 1e-6)
+            : (mapY - player.y + (1 - stepY) / 2) / (rayDirY || 1e-6);
+          perpDist = Math.max(0.15, perpDist);
+
+          const correctedDist = perpDist * Math.cos(rayAngle - player.angle);
+          zBuffer[col] = correctedDist;
+
+          const isDesk = hit === 3 || hit === 4;
+          const fullH = Math.floor(RH / correctedDist);
+          const wallH = isDesk ? Math.floor(fullH * 0.52) : fullH;
+          const drawTop = isDesk
+            ? horizon + Math.floor(fullH * 0.02)
+            : horizon - Math.floor(wallH / 2);
+
+          let wallX = side === 0 ? player.y + perpDist * rayDirY : player.x + perpDist * rayDirX;
+          wallX -= Math.floor(wallX);
+          const texX = Math.max(0, Math.min(TEX - 1, Math.floor(wallX * TEX)));
+
+          // Flashlight + distance attenuation
+          const centerFocus = 1 - Math.min(1, Math.abs(col - RW / 2) / (RW * 0.48));
+          let light = Math.max(0.14, (1.18 - correctedDist * 0.13) * (0.55 + 0.55 * centerFocus));
+          if (side === 1) light *= 0.82;
+          if (hit === 2) light *= flicker;
+          if (hit === 4) light = Math.max(light, 0.92);
+
+          const texData = TEXTURES[hit] || texWall;
+          const yStart = Math.max(0, drawTop);
+          const yEnd = Math.min(RH - 1, drawTop + wallH);
+
+          for (let y = yStart; y <= yEnd; y++) {
+            const v = (y - drawTop) / Math.max(1, wallH);
+            const texY = Math.max(0, Math.min(TEX - 1, Math.floor(v * TEX)));
+            const tIdx = (texY * TEX + texX) * 4;
+            const pIdx = (y * RW + col) * 4;
+            buf[pIdx] = Math.min(255, Math.floor(texData[tIdx] * light));
+            buf[pIdx + 1] = Math.min(255, Math.floor(texData[tIdx + 1] * light));
+            buf[pIdx + 2] = Math.min(255, Math.floor(texData[tIdx + 2] * light));
+            buf[pIdx + 3] = 255;
+          }
+        }
+
+        ctx.putImageData(frameImg, 0, 0);
+
+        // Render sorted 2D pixel-art billboard sprites (NPCs, docs, chairs)
+        const sorted = entities
+          .map(ent => ({ ent, dist: Math.hypot(ent.x - player.x, ent.y - player.y) }))
+          .sort((a, b) => b.dist - a.dist);
+
+        for (const { ent, dist } of sorted) {
+          if (dist < 0.35 || dist > 11) continue;
+          const dx = ent.x - player.x;
+          const dy = ent.y - player.y;
+          let spriteAngle = Math.atan2(dy, dx) - player.angle;
+          while (spriteAngle < -Math.PI) spriteAngle += Math.PI * 2;
+          while (spriteAngle > Math.PI) spriteAngle -= Math.PI * 2;
+          if (Math.abs(spriteAngle) > FOV * 0.78) continue;
+
+          const screenX = Math.floor((0.5 + spriteAngle / FOV) * RW);
+          const spriteH = Math.floor(RH / dist);
+          const spriteW = Math.floor(spriteH * 0.55);
+          const topY = horizon - Math.floor(spriteH * 0.42);
+
+          if (screenX >= 0 && screenX < RW && dist > zBuffer[screenX]) continue;
+
+          if (ent.type === 'npc_elena' || ent.type === 'npc_mateo') {
+            const shirt = ent.type === 'npc_elena' ? '#568061' : '#7f918a';
+            const hair = ent.type === 'npc_elena' ? '#362620' : '#4d382b';
+            const sw = Math.max(6, Math.floor(spriteW * 0.62));
+            const sx = screenX - Math.floor(sw / 2);
+            const idle = Math.round(Math.sin(time * 0.003 + ent.x) * 1);
+
+            // Subtle interactive floor ring
+            ctx.fillStyle = 'rgba(116, 199, 168, 0.22)';
+            ctx.fillRect(sx - 2, topY + Math.floor(spriteH * 0.88), sw + 4, Math.max(2, Math.floor(spriteH * 0.06)));
+
+            // Head & Hair
+            ctx.fillStyle = '#d1ac8e';
+            ctx.fillRect(sx + Math.floor(sw * 0.2), topY + Math.floor(spriteH * 0.08) + idle, Math.max(3, Math.floor(sw * 0.6)), Math.max(3, Math.floor(spriteH * 0.16)));
+            ctx.fillStyle = hair;
+            ctx.fillRect(sx + Math.floor(sw * 0.16), topY + Math.floor(spriteH * 0.05) + idle, Math.max(3, Math.floor(sw * 0.68)), Math.max(2, Math.floor(spriteH * 0.08)));
+            // Eyes
+            ctx.fillStyle = '#1d2424';
+            ctx.fillRect(sx + Math.floor(sw * 0.32), topY + Math.floor(spriteH * 0.15) + idle, Math.max(1, Math.floor(sw * 0.1)), Math.max(1, Math.floor(spriteH * 0.03)));
+            ctx.fillRect(sx + Math.floor(sw * 0.58), topY + Math.floor(spriteH * 0.15) + idle, Math.max(1, Math.floor(sw * 0.1)), Math.max(1, Math.floor(spriteH * 0.03)));
+            // Torso + ID badge
+            ctx.fillStyle = shirt;
+            ctx.fillRect(sx, topY + Math.floor(spriteH * 0.25) + idle, sw, Math.max(5, Math.floor(spriteH * 0.34)));
+            ctx.fillStyle = '#c9dbd3';
+            ctx.fillRect(sx + Math.floor(sw * 0.65), topY + Math.floor(spriteH * 0.34) + idle, Math.max(2, Math.floor(sw * 0.16)), Math.max(2, Math.floor(spriteH * 0.09)));
+            // Legs
+            ctx.fillStyle = '#242f33';
+            ctx.fillRect(sx + Math.floor(sw * 0.1), topY + Math.floor(spriteH * 0.59), Math.max(2, Math.floor(sw * 0.32)), Math.max(4, Math.floor(spriteH * 0.32)));
+            ctx.fillRect(sx + Math.floor(sw * 0.58), topY + Math.floor(spriteH * 0.59), Math.max(2, Math.floor(sw * 0.32)), Math.max(4, Math.floor(spriteH * 0.32)));
+          } else if (ent.type === 'docs') {
+            const dw = Math.max(5, Math.floor(spriteW * 0.5));
+            const dh = Math.max(3, Math.floor(spriteH * 0.14));
+            ctx.fillStyle = '#c8d4ce';
+            ctx.fillRect(screenX - Math.floor(dw / 2), horizon + Math.floor(spriteH * 0.04), dw, dh);
+          } else if (ent.type === 'chair') {
+            const cw = Math.max(4, Math.floor(spriteW * 0.45));
+            ctx.fillStyle = '#24302e';
+            ctx.fillRect(screenX - Math.floor(cw / 2), horizon + Math.floor(spriteH * 0.12), cw, Math.max(4, Math.floor(spriteH * 0.32)));
+          }
+
+          if (ent.clue && !discoveredClues.has(ent.id)) {
+            if (Math.sin(time * 0.006) > 0) {
+              ctx.fillStyle = '#8ce8bd';
+              ctx.fillRect(screenX - 1, topY - 5, 3, 3);
+            }
+          }
+        }
+
+        // First-person flashlight hand silhouette in bottom-right
+        ctx.fillStyle = '#12181a';
+        ctx.fillRect(RW - 64, RH - 42 + bobOffset, 32, 44);
+        ctx.fillStyle = '#29363a';
+        ctx.fillRect(RW - 68, RH - 47 + bobOffset, 18, 12);
+        ctx.fillStyle = 'rgba(180, 235, 210, 0.28)';
+        ctx.fillRect(RW - 71, RH - 46 + bobOffset, 4, 10);
+      }
+
+      function renderMinimap() {
+        miniCtx.clearRect(0, 0, 144, 88);
+        const cell = 8;
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            const v = MAP[y][x];
+            if (v === 0) miniCtx.fillStyle = '#12191b';
+            else if (v === 2 || v === 4) miniCtx.fillStyle = '#62b592';
+            else if (v === 3) miniCtx.fillStyle = '#4f3d32';
+            else if (v === 6) miniCtx.fillStyle = '#2d4759';
+            else miniCtx.fillStyle = '#2d3b3e';
+            miniCtx.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+          }
+        }
+        for (const ent of entities) {
+          if (!ent.range) continue;
+          miniCtx.fillStyle = discoveredClues.has(ent.id) ? '#466658' : '#8ce8bd';
+          miniCtx.fillRect(Math.floor(ent.x * cell) - 1, Math.floor(ent.y * cell) - 1, 3, 3);
+        }
+        const px = player.x * cell;
+        const py = player.y * cell;
+        miniCtx.fillStyle = '#ffffff';
+        miniCtx.fillRect(Math.floor(px) - 2, Math.floor(py) - 2, 4, 4);
+        miniCtx.strokeStyle = '#9be8c4';
+        miniCtx.beginPath();
+        miniCtx.moveTo(px, py);
+        miniCtx.lineTo(px + Math.cos(player.angle) * 10, py + Math.sin(player.angle) * 10);
+        miniCtx.stroke();
+      }
+
+      // Web Audio API — Nocturnal Horror Ambience, Footsteps & Investigation SFX
+      let audioCtx = null;
+      let audioMuted = false;
+      let masterGain = null;
+      let droneStarted = false;
+      let stepTimer = 0;
+
+      const audioToggle = document.createElement('button');
+      audioToggle.textContent = '[M] AUDIO: ON';
+      audioToggle.style.cssText = 'pointer-events:auto;background:rgba(9,14,16,0.88);border:2px solid #354742;box-shadow:0 0 0 2px #050709;padding:6px 12px;font-family:"Silkscreen",monospace;font-size:12px;color:#7ccca6;cursor:pointer;';
+      document.querySelector('.hud-left-stack').appendChild(audioToggle);
+
+      function initAudio() {
+        if (audioMuted) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.22;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!droneStarted) {
+          droneStarted = true;
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const hum = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+          osc1.type = 'sawtooth';
+          osc2.type = 'triangle';
+          hum.type = 'sine';
+          osc1.frequency.value = 49;
+          osc2.frequency.value = 49.8;
+          hum.frequency.value = 120; // subtle fluorescent buzz
+          filter.type = 'lowpass';
+          filter.frequency.value = 150;
+          g.gain.value = 0.3;
+          osc1.connect(filter);
+          osc2.connect(filter);
+          hum.connect(filter);
+          filter.connect(g);
+          g.connect(masterGain);
+          osc1.start();
+          osc2.start();
+          hum.start();
+        }
+      }
+
+      function playSFX(freq, dur, type, vol) {
+        if (audioMuted || !audioCtx) return;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type || 'triangle';
+        o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(masterGain);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      }
+
+      function toggleAudio() {
+        audioMuted = !audioMuted;
+        audioToggle.textContent = audioMuted ? '[M] AUDIO: OFF' : '[M] AUDIO: ON';
+        audioToggle.style.color = audioMuted ? '#6f827b' : '#7ccca6';
+        if (masterGain) masterGain.gain.value = audioMuted ? 0 : 0.22;
+        if (!audioMuted) initAudio();
+      }
+
+      audioToggle.addEventListener('click', toggleAudio);
+      window.addEventListener('pointerdown', initAudio, { once: true });
+      window.addEventListener('keydown', (e) => {
+        initAudio();
+        if (e.key.toLowerCase() === 'm') toggleAudio();
+      });
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const prevBob = player.bob;
+        update(dt);
+        if (player.bob > prevBob) {
+          stepTimer += dt;
+          if (stepTimer > 0.36) {
+            stepTimer = 0;
+            playSFX(78, 0.06, 'sine', 0.09);
+          }
+        }
+        renderScene(now);
+        renderMinimap();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
